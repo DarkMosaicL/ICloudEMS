@@ -1,0 +1,2817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>iCloudEMS — Student Portal & Admin Control Suite</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #E6ECF5;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            color: #0F172A;
+        }
+        /* Mobile frame container */
+        #app-shell {
+            width: 100%;
+            max-width: 412px;
+            height: 850px;
+            max-height: calc(100vh - 24px);
+            background-color: #F4F6FA;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+            border-radius: 36px;
+            border: 6px solid #1E293B;
+            flex-shrink: 0;
+        }
+        @media (max-width: 450px) {
+            #app-shell {
+                max-width: 100%;
+                height: 100vh;
+                max-height: none;
+                border-radius: 0;
+                border: none;
+            }
+        }
+        /* Custom Scrollbar */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .thin-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+
+        /* QR Scanner Laser */
+        @keyframes scanLaser {
+            0%, 100% { top: 12%; }
+            50% { top: 85%; }
+        }
+        .qr-laser {
+            animation: scanLaser 2.2s ease-in-out infinite;
+        }
+        /* Custom Select */
+        select.ems-select {
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            background-size: 16px;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- ============================================================ -->
+    <!-- ADMIN-ONLY TOP CONTROL BAR (HIDDEN BY DEFAULT FOR STUDENTS)  -->
+    <!-- ============================================================ -->
+    <header id="admin-top-bar" class="hidden bg-slate-900 text-white px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-md z-50 sticky top-0 border-b border-slate-800">
+        <div class="flex items-center space-x-2.5">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#4A9CE8] to-[#65B0FB] flex items-center justify-center font-extrabold text-white text-sm shadow-xs">
+                iC
+            </div>
+            <div>
+                <div class="flex items-center space-x-2">
+                    <span class="font-extrabold text-[14px] tracking-tight">iCloudEMS Admin Session</span>
+                    <span id="admin-role-badge" class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold border border-amber-500/30">Super Admin</span>
+                </div>
+                <p id="admin-operator-label" class="text-[10.5px] text-slate-400 hidden sm:block">Authenticated as EMP-9001 • Live ERP Sync Active</p>
+            </div>
+        </div>
+
+        <!-- Admin View Mode Segmented Controls -->
+        <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700">
+            <button id="mode-btn-admin" onclick="setWorkspaceMode('admin')" class="px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all bg-[#4A9CE8] text-white shadow-xs flex items-center space-x-1.5">
+                <span>🛠️ Admin Panel</span>
+                <span id="header-log-pill" class="bg-slate-900/50 text-sky-200 text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+            </button>
+            <button id="mode-btn-split" onclick="setWorkspaceMode('split')" class="hidden lg:inline-flex px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all text-slate-300 hover:text-white">
+                ⚡ Split Live Sync
+            </button>
+            <button id="mode-btn-student" onclick="setWorkspaceMode('student')" class="px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all text-slate-300 hover:text-white">
+                📱 Student Preview
+            </button>
+        </div>
+
+        <div class="flex items-center space-x-2">
+            <button onclick="resetAllData()" class="hidden md:inline-flex px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11.5px] font-semibold transition-colors">
+                Reset Data
+            </button>
+            <button onclick="logoutUser()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11.5px] font-bold shadow-xs transition-colors flex items-center space-x-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                <span>Admin Logout</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ============================================================ -->
+    <!-- UNIFIED ROLE-BASED LOGIN SCREEN (STUDENT VS ADMIN / FACULTY) -->
+    <!-- ============================================================ -->
+    <div id="auth-screen" class="hidden flex-1 flex items-center justify-center p-4 bg-gradient-to-br from-[#DCEBFC] via-[#EEF4FC] to-[#D6E6F9]">
+        <div class="w-full max-w-[405px] bg-white rounded-[32px] shadow-2xl border border-white overflow-hidden">
+            <!-- Branded Blue Top Banner -->
+            <div class="bg-gradient-to-r from-[#4591E6] to-[#63AEFA] px-6 pt-7 pb-8 text-white relative overflow-hidden">
+                <div class="absolute -right-8 -top-8 w-36 h-36 bg-white/10 rounded-full pointer-events-none"></div>
+                <div class="absolute right-12 -bottom-12 w-32 h-32 bg-white/10 rounded-full pointer-events-none"></div>
+                <div class="flex items-center justify-between relative z-10">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-12 h-12 rounded-2xl bg-white shadow-md flex flex-col items-center justify-center p-1">
+                            <svg viewBox="0 0 48 32" class="w-8 h-5">
+                                <path d="M12 24 C7 24, 4 20, 5 15 C6 11, 10 9, 14 10 C16 5, 23 3, 28 6 C32 8, 34 11, 34 13 C38 13, 42 16, 42 20 C42 23, 39 24, 36 24 Z" fill="#4692E8"/>
+                                <path d="M21 8 C23 13, 23 19, 21 24 M27 8 C25 13, 25 19, 27 24" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                            </svg>
+                            <span class="text-[7px] font-extrabold text-slate-800 tracking-tighter leading-none mt-0.5">iCloudEMS</span>
+                        </div>
+                        <div>
+                            <h1 class="text-[20px] font-extrabold tracking-tight leading-tight">iCloudEMS Portal</h1>
+                            <p class="text-[12px] text-white/90 font-medium">Campus ERP & Academic Suite</p>
+                        </div>
+                    </div>
+                    <span id="login-ver-pill" class="text-[11px] font-bold bg-white/20 px-2.5 py-1 rounded-full backdrop-blur-xs">v3.1.9</span>
+                </div>
+            </div>
+
+            <!-- Role Switcher Tabs (Student Login vs Admin Login) -->
+            <div class="px-6 -mt-5 relative z-20">
+                <div class="bg-[#F1F5FB] p-1.5 rounded-2xl border border-slate-200/80 shadow-sm grid grid-cols-2 gap-1.5">
+                    <button id="login-tab-student" onclick="switchLoginRole('student')" class="py-2.5 px-3 rounded-xl text-[12.5px] font-extrabold transition-all bg-white text-[#4591E6] shadow-xs flex items-center justify-center space-x-1.5">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/></svg>
+                        <span>Student Login</span>
+                    </button>
+                    <button id="login-tab-admin" onclick="switchLoginRole('admin')" class="py-2.5 px-3 rounded-xl text-[12.5px] font-extrabold transition-all text-slate-600 hover:text-slate-900 flex items-center justify-center space-x-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                        <span>Admin Login</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Login Error Alert -->
+            <div id="login-error-box" class="hidden mx-6 mt-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[12px] font-semibold"></div>
+
+            <!-- FORM 1: STUDENT LOGIN FORM -->
+            <form id="student-login-form" onsubmit="handleStudentLogin(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-[12px] font-bold text-slate-700 mb-1.5">Admission / Enrollment ID</label>
+                    <div class="relative">
+                        <input id="stu-login-id" type="text" value="264170018" placeholder="Enter Student ID (e.g. 264170018)" required class="w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-300 text-[13.5px] font-semibold text-slate-900 focus:outline-none focus:border-[#4591E6]">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-[12px] font-bold text-slate-700">Portal Password</label>
+                        <button type="button" onclick="fillStudentDemo()" class="text-[11px] font-bold text-[#4591E6] hover:underline">Auto-fill Demo</button>
+                    </div>
+                    <div class="relative">
+                        <input id="stu-login-pass" type="password" value="student123" placeholder="Enter password" required class="w-full h-11 pl-10 pr-10 rounded-xl border border-slate-300 text-[13.5px] font-semibold text-slate-900 focus:outline-none focus:border-[#4591E6]">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                        <button type="button" onclick="togglePasswordVisibility('stu-login-pass')" class="absolute right-3 top-3 text-slate-400 hover:text-slate-600 text-[11px] font-bold">SHOW</button>
+                    </div>
+                </div>
+
+                <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-2.5 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-600">Demo ID: <strong class="text-slate-900">264170018</strong></span>
+                    <span class="text-slate-600">Pass: <strong class="text-slate-900">student123</strong></span>
+                </div>
+
+                <button type="submit" class="w-full h-12 rounded-2xl bg-gradient-to-r from-[#4591E6] to-[#5CA8F8] hover:from-[#3A82D6] hover:to-[#4A98E8] text-white font-extrabold text-[14.5px] shadow-md active:scale-[0.99] transition-all">
+                    Sign In to Student Portal
+                </button>
+            </form>
+
+            <!-- FORM 2: ADMIN / FACULTY LOGIN FORM -->
+            <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="hidden p-6 space-y-3.5">
+                <div class="bg-slate-900 text-white rounded-2xl p-3 flex items-center space-x-3">
+                    <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300 flex-shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-[11.5px] font-extrabold text-amber-300">ERP Administrative Gateway</p>
+                        <p class="text-[10.5px] text-slate-300">Authorized Exam Cell & Faculty Access Only</p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[12px] font-bold text-slate-700 mb-1">Admin Employee ID / Email</label>
+                    <input id="adm-login-id" type="text" placeholder="admin@icloudems.edu or EMP-9001" required class="w-full h-10 px-3.5 rounded-xl border border-slate-300 text-[13px] font-semibold text-slate-900 focus:outline-none focus:border-slate-900">
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-[12px] font-bold text-slate-700">Administrative Security Key</label>
+                        <button type="button" onclick="fillAdminDemo()" class="text-[11px] font-bold text-[#4591E6] hover:underline">Fill Admin Key</button>
+                    </div>
+                    <div class="relative">
+                        <input id="adm-login-pass" type="password" placeholder="Enter Admin Security Key" required class="w-full h-10 px-3.5 pr-12 rounded-xl border border-slate-300 text-[13px] font-semibold text-slate-900 focus:outline-none focus:border-slate-900">
+                        <button type="button" onclick="togglePasswordVisibility('adm-login-pass')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-[11px] font-bold">SHOW</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[12px] font-bold text-slate-700 mb-1">Department / Role Clearance</label>
+                    <select id="adm-login-role" class="ems-select w-full h-10 px-3 rounded-xl border border-slate-300 text-[12.5px] font-semibold text-slate-800 bg-white">
+                        <option value="Super Admin">Super Admin (Full ERP Control)</option>
+                        <option value="Examination Controller">Examination Controller (Marks & Results)</option>
+                        <option value="Academic Coordinator">Academic Coordinator (Timetable & Attendance)</option>
+                    </select>
+                </div>
+
+                <div class="bg-slate-100 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-600">ID: <strong class="text-slate-900">EMP-9001</strong></span>
+                    <span class="text-slate-600">Key: <strong class="text-slate-900">admin@2026</strong></span>
+                </div>
+
+                <button type="submit" class="w-full h-11 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-[13.5px] shadow-md active:scale-[0.99] transition-all">
+                    Authenticate & Open Admin Panel
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MAIN WORKSPACE CONTAINER                                     -->
+    <!-- ============================================================ -->
+    <div id="workspace-container" class="flex-1 flex items-center justify-center p-0 sm:p-3 gap-6 overflow-hidden">
+
+        <!-- ======================================================== -->
+        <!-- 1. MOBILE STUDENT APP SHELL (412px FRAME)                -->
+        <!-- ======================================================== -->
+        <div id="student-pane" class="flex items-center justify-center">
+            <div id="app-shell">
+
+                <!-- SIDE NAVIGATION DRAWER -->
+                <div id="drawer-backdrop" onclick="toggleDrawer(false)" class="absolute inset-0 bg-slate-900/45 z-40 opacity-0 pointer-events-none transition-opacity duration-300"></div>
+                <aside id="side-drawer" class="absolute top-0 left-0 bottom-0 w-[82%] max-w-[335px] bg-[#F5F7FB] z-50 transform -translate-x-full transition-transform duration-300 ease-out flex flex-col shadow-2xl overflow-y-auto no-scrollbar">
+                    <div class="p-3.5 space-y-3 pb-10">
+                        <!-- Top Profile Blue Gradient Card -->
+                        <div onclick="toggleDrawer(false); openModuleModal('My Account')" class="bg-gradient-to-r from-[#4692E8] to-[#5CA8F8] rounded-2xl p-4 text-white shadow-md relative overflow-hidden cursor-pointer active:scale-[0.99] transition-transform">
+                            <div class="absolute -right-6 -bottom-10 w-32 h-32 bg-white/10 rounded-full pointer-events-none"></div>
+                            <div class="flex items-center justify-between relative z-10">
+                                <div class="flex items-center space-x-3.5">
+                                    <div class="w-14 h-14 rounded-full bg-white p-0.5 shadow-sm flex-shrink-0 overflow-hidden">
+                                        <svg viewBox="0 0 100 100" class="w-full h-full rounded-full bg-[#DCEBFA]">
+                                            <circle cx="50" cy="50" r="50" fill="#D6E6F7"/>
+                                            <path d="M18 96 C20 74, 34 68, 50 68 C66 68, 80 74, 82 96 Z" fill="#6BA4E8"/>
+                                            <path d="M41 68 L50 82 L59 68 Z" fill="#FFFFFF"/>
+                                            <rect x="43" y="55" width="14" height="16" rx="6" fill="#D99B72"/>
+                                            <path d="M33 41 C33 27, 67 27, 67 41 C67 55, 59 63, 50 63 C41 63, 33 55, 33 41 Z" fill="#E6AB84"/>
+                                            <path d="M32 39 C31 23, 69 23, 68 39 C66 31, 58 29, 50 29 C42 29, 34 31, 32 39 Z" fill="#1F242D"/>
+                                            <rect x="36" y="38" width="11" height="8" rx="2" fill="none" stroke="#2D3748" stroke-width="1.8"/>
+                                            <rect x="53" y="38" width="11" height="8" rx="2" fill="none" stroke="#2D3748" stroke-width="1.8"/>
+                                            <line x1="47" y1="41" x2="53" y2="41" stroke="#2D3748" stroke-width="1.8"/>
+                                            <circle cx="41.5" cy="42" r="1.4" fill="#1A202C"/>
+                                            <circle cx="58.5" cy="42" r="1.4" fill="#1A202C"/>
+                                            <path d="M45 52 Q50 55 55 52" fill="none" stroke="#9C5A3C" stroke-width="1.6" stroke-linecap="round"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h2 id="drawer-student-name" class="text-[17px] font-bold leading-tight tracking-tight">Anannay<br>Chaudhary</h2>
+                                        <p id="drawer-student-id" class="text-[13px] text-white/90 font-medium mt-1">264170018</p>
+                                    </div>
+                                </div>
+                                <svg class="w-5 h-5 text-white/90" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Quick Action Row (Matches Screenshot 3: My Account | Support | Sign Out) -->
+                        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 grid grid-cols-3 gap-2 text-center">
+                            <button onclick="toggleDrawer(false); openModuleModal('My Account')" class="flex flex-col items-center group">
+                                <div class="w-12 h-12 rounded-full bg-[#E6F0FD] flex items-center justify-center text-[#4692E8] group-active:scale-95 transition-transform">
+                                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                                </div>
+                                <span class="text-[11.5px] font-semibold text-slate-800 mt-1.5">My Account</span>
+                            </button>
+                            <button onclick="toggleDrawer(false); openModuleModal('Support')" class="flex flex-col items-center group">
+                                <div class="w-12 h-12 rounded-full bg-[#E6F0FD] flex items-center justify-center text-[#4692E8] group-active:scale-95 transition-transform">
+                                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM8 11H6V9h2v2zm5 0h-2V9h2v2zm5 0h-2V9h2v2z"/></svg>
+                                </div>
+                                <span class="text-[11.5px] font-semibold text-slate-800 mt-1.5">Support</span>
+                            </button>
+                            <button onclick="toggleDrawer(false); logoutUser()" class="flex flex-col items-center group">
+                                <div class="w-12 h-12 rounded-full bg-[#E6F0FD] flex items-center justify-center text-[#4692E8] group-active:scale-95 transition-transform">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                                </div>
+                                <span class="text-[11.5px] font-semibold text-slate-800 mt-1.5">Sign Out</span>
+                            </button>
+                        </div>
+
+                        <!-- Daily Routine Card -->
+                        <div class="bg-white rounded-2xl p-4 shadow-sm border border-rose-200/80">
+                            <h3 class="text-[14px] font-bold text-slate-900 mb-3">Daily Routine</h3>
+                            <div class="space-y-3">
+                                <button onclick="toggleDrawer(false); navigateTo('attendance')" class="w-full flex items-center justify-between py-1 text-left active:opacity-70">
+                                    <div class="flex items-center space-x-3.5">
+                                        <div class="w-10 h-10 rounded-full bg-[#E8F1FD] flex items-center justify-center text-[#4A90E2]">
+                                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+                                        </div>
+                                        <span class="text-[14px] font-medium text-slate-800">Attendance</span>
+                                    </div>
+                                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                </button>
+
+                                <button onclick="toggleDrawer(false); navigateTo('timetable')" class="w-full flex items-center justify-between py-1 text-left active:opacity-70">
+                                    <div class="flex items-center space-x-3.5">
+                                        <div class="w-10 h-10 rounded-full bg-[#E8F1FD] flex items-center justify-center text-[#4A90E2]">
+                                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+                                        </div>
+                                        <span class="text-[14px] font-medium text-slate-800">Timetable</span>
+                                    </div>
+                                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Campus & Events Card -->
+                        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+                            <h3 class="text-[14px] font-bold text-slate-900 mb-3">Campus & Events</h3>
+                            <div class="space-y-3">
+                                <button onclick="toggleDrawer(false); openModuleModal('Notifications')" class="w-full flex items-center justify-between py-1 text-left active:opacity-70">
+                                    <div class="flex items-center space-x-3.5">
+                                        <div class="w-10 h-10 rounded-full bg-[#E8F1FD] flex items-center justify-center text-[#4A90E2]">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+                                        </div>
+                                        <span class="text-[14px] font-medium text-slate-800">Notifications</span>
+                                    </div>
+                                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                </button>
+
+                                <button onclick="toggleDrawer(false); openModuleModal('Holidays')" class="w-full flex items-center justify-between py-1 text-left active:opacity-70">
+                                    <div class="flex items-center space-x-3.5">
+                                        <div class="w-10 h-10 rounded-full bg-[#E8F1FD] flex items-center justify-center text-[#4A90E2] relative">
+                                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg>
+                                            <span class="text-[8px] font-extrabold text-white absolute top-[13px]">31</span>
+                                        </div>
+                                        <span class="text-[14px] font-medium text-slate-800">Holidays</span>
+                                    </div>
+                                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Assessment Hub Card -->
+                        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+                            <h3 class="text-[14px] font-bold text-slate-900 mb-3">Assessment Hub</h3>
+                            <div class="space-y-3">
+                                <button onclick="toggleDrawer(false); navigateTo('performance')" class="w-full flex items-center justify-between py-1 text-left active:opacity-70">
+                                    <div class="flex items-center space-x-3.5">
+                                        <div class="w-10 h-10 rounded-full bg-[#E8F1FD] flex items-center justify-center text-[#4A90E2]">
+                                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+                                        </div>
+                                        <span class="text-[14px] font-medium text-slate-800">Performance / Report Card</span>
+                                    </div>
+                                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                </button>
+                                <button onclick="toggleDrawer(false); openModuleModal('Admit Card')" class="w-full flex items-center justify-between py-1 text-left active:opacity-70">
+                                    <div class="flex items-center space-x-3.5">
+                                        <div class="w-10 h-10 rounded-full bg-[#E8F1FD] flex items-center justify-center text-[#4A90E2]">
+                                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17 2H7c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+                                        </div>
+                                        <span class="text-[14px] font-medium text-slate-800">Admit Card</span>
+                                    </div>
+                                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                </button>
+                                <button onclick="toggleDrawer(false); openModuleModal('Seating Plan')" class="w-full flex items-center justify-between py-1 text-left active:opacity-70">
+                                    <div class="flex items-center space-x-3.5">
+                                        <div class="w-10 h-10 rounded-full bg-[#E8F1FD] flex items-center justify-center text-[#4A90E2]">
+                                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M4 18v3h3v-3h10v3h3v-6H4v3zm15-8h3v3h-3v-3zM2 10h3v3H2v-3zm15 3H7V5c0-1.1.9-2 2-2h6c1.1 0 2 .9 2 2v8z"/></svg>
+                                        </div>
+                                        <span class="text-[14px] font-medium text-slate-800">Seating Plan</span>
+                                    </div>
+                                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- ==================================================== -->
+                <!-- SCREEN 1: HOME DASHBOARD                             -->
+                <!-- ==================================================== -->
+                <main id="view-home" class="view-section flex-1 overflow-y-auto no-scrollbar pb-24">
+                    <div class="px-2.5 pt-2.5">
+                        <header class="bg-gradient-to-r from-[#4591E6] to-[#63AEFA] rounded-[24px] px-4 py-3 flex items-center justify-between shadow-md relative overflow-hidden">
+                            <div class="absolute right-8 -bottom-12 w-48 h-24 bg-white/10 rounded-full pointer-events-none"></div>
+                            <div class="flex items-center space-x-3.5 z-10">
+                                <button onclick="toggleDrawer(true)" class="p-1.5 text-white hover:bg-white/15 rounded-xl transition-colors" aria-label="Open Menu">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                                    </svg>
+                                </button>
+                                <div onclick="handleSecretLogoTap()" class="w-11 h-11 rounded-full bg-white shadow-sm flex flex-col items-center justify-center p-1 border border-blue-100 cursor-pointer select-none">
+                                    <svg viewBox="0 0 48 32" class="w-7 h-4">
+                                        <path d="M12 24 C7 24, 4 20, 5 15 C6 11, 10 9, 14 10 C16 5, 23 3, 28 6 C32 8, 34 11, 34 13 C38 13, 42 16, 42 20 C42 23, 39 24, 36 24 Z" fill="#4692E8"/>
+                                        <path d="M21 8 C23 13, 23 19, 21 24 M27 8 C25 13, 25 19, 27 24" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                                    </svg>
+                                    <span class="text-[6.5px] font-extrabold text-slate-800 tracking-tighter leading-none mt-0.5">iCloudEMS</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-1 z-10">
+                                <button onclick="openModuleModal('Support')" class="p-2 text-white hover:bg-white/15 rounded-full transition-colors" aria-label="Support">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 13v-2a8 8 0 0116 0v2"/>
+                                        <rect x="2" y="12" width="3.5" height="5" rx="1.5" fill="currentColor"/>
+                                        <rect x="18.5" y="12" width="3.5" height="5" rx="1.5" fill="currentColor"/>
+                                        <path stroke-linecap="round" d="M20 17v1a3 3 0 01-3 3h-3"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </header>
+                    </div>
+
+                    <div class="px-3.5 pt-3 space-y-3">
+                        <!-- Welcome Banner Card -->
+                        <div class="bg-gradient-to-r from-[#F4F8FE] to-[#DCEBFC] rounded-[22px] p-4 shadow-sm border border-white relative overflow-hidden flex items-center justify-between">
+                            <div class="absolute right-0 top-0 bottom-0 w-44 bg-[#CFE3FA]/60 rounded-l-full pointer-events-none"></div>
+                            <div class="z-10 max-w-[58%]">
+                                <div class="flex items-center space-x-1 text-[12px] font-semibold text-slate-600">
+                                    <span id="home-greeting-text">Good Afternoon</span>
+                                    <span class="text-amber-500 text-sm">☀️</span>
+                                </div>
+                                <h1 id="home-first-name" class="text-[19px] font-extrabold text-[#1E293B] tracking-tight mt-0.5">Anannay</h1>
+                                <p id="home-tagline" class="text-[11px] text-slate-500 font-medium mt-1 flex items-center gap-1">
+                                    <span>Keep learning, keep growing</span>
+                                    <span class="text-[#3B82F6]">💙</span>
+                                </p>
+                                <p id="banner-extra" class="hidden text-[10.5px] text-blue-700 font-semibold mt-1.5 bg-white/90 px-2 py-0.5 rounded-md inline-block shadow-2xs">
+                                    ID: 264170018 • Sem I (AIML)
+                                </p>
+                            </div>
+
+                            <div class="flex items-center space-x-2 z-10">
+                                <svg viewBox="0 0 110 85" class="w-24 h-18 drop-shadow-sm">
+                                    <path d="M18 42 C10 34, 8 24, 15 20 C20 26, 21 34, 21 42 Z" fill="#34D399"/>
+                                    <path d="M22 42 C22 30, 26 20, 32 22 C33 30, 28 36, 24 42 Z" fill="#10B981"/>
+                                    <path d="M15 42 C8 40, 4 33, 9 29 C14 32, 16 37, 18 42 Z" fill="#059669"/>
+                                    <path d="M12 42 L30 42 L27 57 L15 57 Z" fill="#E2E8F0"/>
+                                    <rect x="11" y="40" width="20" height="3.5" rx="1.5" fill="#CBD5E1"/>
+                                    <line x1="62" y1="36" x2="57" y2="18" stroke="#2563EB" stroke-width="3.5" stroke-linecap="round"/>
+                                    <line x1="68" y1="36" x2="68" y2="15" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+                                    <line x1="74" y1="36" x2="79" y2="19" stroke="#3B82F6" stroke-width="3.5" stroke-linecap="round"/>
+                                    <rect x="58" y="34" width="20" height="22" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+                                    <path d="M78 38 C83 38, 83 48, 78 48" fill="none" stroke="#CBD5E1" stroke-width="2"/>
+                                    <rect x="20" y="56" width="64" height="8" rx="3" fill="#FBBF24"/>
+                                    <rect x="24" y="57.5" width="56" height="5" rx="2" fill="#FEF3C7"/>
+                                    <rect x="14" y="64" width="76" height="9" rx="3.5" fill="#2563EB"/>
+                                    <rect x="19" y="66" width="66" height="5" rx="2" fill="#DBEAFE"/>
+                                    <ellipse cx="52" cy="75" rx="42" ry="3" fill="#93C5FD" opacity="0.5"/>
+                                </svg>
+                                <button onclick="toggleBannerDetails()" class="w-8 h-8 rounded-full bg-white shadow-md flex items-center justify-center text-slate-700 hover:bg-slate-50 active:scale-90 transition-transform" title="Toggle Student Quick Info">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                        <line x1="6" y1="12" x2="11" y2="12" stroke-linecap="round"/>
+                                        <circle cx="14.5" cy="12" r="3.5"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Primary Feature Cards: Attendance & Timetable -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div onclick="navigateTo('attendance')" class="bg-[#FDECEF] rounded-[22px] p-4 h-[108px] relative overflow-hidden shadow-sm cursor-pointer active:scale-[0.98] transition-transform border border-pink-100/80">
+                                <div class="absolute -right-4 -bottom-6 w-28 h-28 rounded-full bg-[#F7B7C2]/70 pointer-events-none"></div>
+                                <h2 class="text-[16px] font-bold text-slate-900 relative z-10">Attendance</h2>
+                                <span id="home-att-badge" class="inline-block mt-1 text-[11px] font-extrabold text-rose-700 bg-white/80 px-2 py-0.5 rounded-full relative z-10">86.4%</span>
+                                <svg viewBox="0 0 70 60" class="w-16 h-14 absolute right-2.5 bottom-2 z-10">
+                                    <rect x="8" y="10" width="38" height="42" rx="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.5"/>
+                                    <path d="M8 14 C8 11.8 9.8 10 12 10 L42 10 C44.2 10 46 11.8 46 14 L46 20 L8 20 Z" fill="#93C5FD"/>
+                                    <rect x="14" y="25" width="5" height="4" rx="1" fill="#CBD5E1"/>
+                                    <rect x="34" y="25" width="5" height="4" rx="1" fill="#F87171"/>
+                                    <polygon points="46,32 58,38 46,44 34,38" fill="#60A5FA" stroke="#1E3A8A" stroke-width="1.2"/>
+                                    <polygon points="34,38 46,44 46,56 34,50" fill="#3B82F6" stroke="#1E3A8A" stroke-width="1.2"/>
+                                    <polygon points="58,38 46,44 46,56 58,50" fill="#2563EB" stroke="#1E3A8A" stroke-width="1.2"/>
+                                </svg>
+                            </div>
+
+                            <div onclick="navigateTo('timetable')" class="bg-[#ECE8FD] rounded-[22px] p-4 h-[108px] relative overflow-hidden shadow-sm cursor-pointer active:scale-[0.98] transition-transform border border-indigo-100/80">
+                                <div class="absolute -right-4 -bottom-6 w-28 h-28 rounded-full bg-[#C3B6F7]/70 pointer-events-none"></div>
+                                <h2 class="text-[16px] font-bold text-slate-900 relative z-10">Timetable</h2>
+                                <span id="home-tt-badge" class="inline-block mt-1 text-[11px] font-extrabold text-indigo-700 bg-white/80 px-2 py-0.5 rounded-full relative z-10">Today</span>
+                                <svg viewBox="0 0 70 60" class="w-16 h-14 absolute right-2.5 bottom-2 z-10">
+                                    <rect x="22" y="5" width="8" height="4" rx="1" fill="#3B82F6" stroke="#1E293B" stroke-width="1.2"/>
+                                    <circle cx="26" cy="28" r="17" fill="#3B82F6" stroke="#1E293B" stroke-width="1.5"/>
+                                    <circle cx="26" cy="28" r="13" fill="#FFFFFF"/>
+                                    <polyline points="26,19 26,28 32,32" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round"/>
+                                    <polygon points="48,34 60,40 48,46 36,40" fill="#60A5FA" stroke="#1E3A8A" stroke-width="1.2"/>
+                                    <polygon points="36,40 48,46 48,58 36,52" fill="#3B82F6" stroke="#1E3A8A" stroke-width="1.2"/>
+                                    <polygon points="60,40 48,46 48,58 60,52" fill="#2563EB" stroke="#1E3A8A" stroke-width="1.2"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Secondary Feature Cards: Fees, Holidays, Notifications -->
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <div onclick="openModuleModal('Fees')" class="bg-[#DCF6EE] rounded-[20px] p-3 h-[104px] relative overflow-hidden shadow-sm cursor-pointer active:scale-[0.97] transition-transform">
+                                <div class="absolute -right-3 -bottom-4 w-20 h-20 rounded-full bg-[#A5E6D3]/75 pointer-events-none"></div>
+                                <h3 class="text-[13.5px] font-bold text-slate-900 relative z-10">Fees</h3>
+                                <span id="home-fee-badge" class="inline-block mt-1 text-[9.5px] font-extrabold text-emerald-800 bg-white/80 px-1.5 py-0.5 rounded-md relative z-10">Paid</span>
+                                <svg viewBox="0 0 60 55" class="w-12 h-11 absolute right-1.5 bottom-1.5 z-10">
+                                    <rect x="6" y="10" width="32" height="36" rx="3" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+                                    <rect x="6" y="10" width="32" height="8" rx="2" fill="#6EE7B7"/>
+                                    <path d="M36 28 C31 33, 29 44, 38 46 C47 46, 47 35, 41 28 L43 24 L34 24 Z" fill="#F8FAFC" stroke="#334155" stroke-width="1.4"/>
+                                    <text x="36" y="40" font-size="9" font-weight="bold" fill="#059669">₹</text>
+                                </svg>
+                            </div>
+
+                            <div onclick="openModuleModal('Holidays')" class="bg-[#E1F3FE] rounded-[20px] p-3 h-[104px] relative overflow-hidden shadow-sm cursor-pointer active:scale-[0.97] transition-transform">
+                                <div class="absolute -right-3 -bottom-4 w-20 h-20 rounded-full bg-[#9AD7FC]/75 pointer-events-none"></div>
+                                <h3 class="text-[13.5px] font-bold text-slate-900 relative z-10">Holidays</h3>
+                                <svg viewBox="0 0 60 55" class="w-12 h-11 absolute right-1.5 bottom-1.5 z-10">
+                                    <rect x="8" y="10" width="34" height="36" rx="3" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+                                    <rect x="8" y="10" width="34" height="8" rx="2" fill="#38BDF8"/>
+                                    <circle cx="25" cy="28" r="5" fill="#FACC15"/>
+                                    <circle cx="42" cy="40" r="8" fill="#E0F2FE" stroke="#334155" stroke-width="1.3"/>
+                                    <path d="M39 42 C41 37, 45 36, 46 39 C44 42, 41 43, 39 42 Z" fill="#22C55E"/>
+                                </svg>
+                            </div>
+
+                            <div onclick="openModuleModal('Notifications')" class="bg-[#FDF3DF] rounded-[20px] p-3 h-[104px] relative overflow-hidden shadow-sm cursor-pointer active:scale-[0.97] transition-transform">
+                                <div class="absolute -right-3 -bottom-4 w-20 h-20 rounded-full bg-[#F8D49B]/75 pointer-events-none"></div>
+                                <h3 class="text-[13px] font-bold text-slate-900 relative z-10">Notifications</h3>
+                                <span id="home-notif-count" class="inline-block mt-1 text-[9.5px] font-extrabold text-amber-800 bg-white/80 px-1.5 py-0.5 rounded-md relative z-10">2 New</span>
+                                <svg viewBox="0 0 60 55" class="w-12 h-11 absolute right-1.5 bottom-1.5 z-10">
+                                    <rect x="8" y="10" width="34" height="36" rx="3" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+                                    <rect x="8" y="10" width="34" height="8" rx="2" fill="#FBBF24"/>
+                                    <circle cx="42" cy="39" r="9" fill="#60A5FA" stroke="#1E3A8A" stroke-width="1.3"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Quick Services 4x2 Grid Container -->
+                        <div class="bg-white rounded-[24px] p-3.5 shadow-sm border border-slate-100 relative pb-6">
+                            <div class="grid grid-cols-4 gap-2 text-center">
+                                <button onclick="openModuleModal('Enrollment')" class="flex flex-col items-center group">
+                                    <div class="w-14 h-14 rounded-2xl border border-slate-100 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-center group-active:scale-95 transition-transform">
+                                        <svg class="w-7 h-7" viewBox="0 0 32 32"><rect x="6" y="6" width="16" height="20" rx="2.5" fill="#4A90E2"/><rect x="10" y="4" width="8" height="4" rx="1" fill="#93C5FD"/><line x1="10" y1="13" x2="18" y2="13" stroke="#FFF" stroke-width="1.8" stroke-linecap="round"/><line x1="10" y1="17" x2="16" y2="17" stroke="#FFF" stroke-width="1.8" stroke-linecap="round"/><path d="M18 24 L25 17 L28 20 L21 27 L17 28 Z" fill="#DBEAFE"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-medium text-slate-700 mt-1.5 tracking-tight">Enrollment</span>
+                                </button>
+
+                                <button onclick="openModuleModal('Feedback')" class="flex flex-col items-center group">
+                                    <div class="w-14 h-14 rounded-2xl border border-slate-100 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-center group-active:scale-95 transition-transform">
+                                        <svg class="w-7 h-7" viewBox="0 0 32 32"><rect x="5" y="6" width="22" height="7" rx="1.5" fill="#4A90E2"/><circle cx="10" cy="9.5" r="1.3" fill="#FFF"/><circle cx="16" cy="9.5" r="1.3" fill="#FFF"/><circle cx="22" cy="9.5" r="1.3" fill="#FFF"/><path d="M5 16 H27 V24 H13 L8 27 V24 H5 Z" fill="#4A90E2"/><line x1="9" y1="19.5" x2="21" y2="19.5" stroke="#FFF" stroke-width="1.5"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-medium text-slate-700 mt-1.5 tracking-tight">Feedback</span>
+                                </button>
+
+                                <button onclick="openModuleModal('Undertaking')" class="flex flex-col items-center group">
+                                    <div class="w-14 h-14 rounded-2xl border border-slate-100 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-center group-active:scale-95 transition-transform">
+                                        <svg class="w-7 h-7" viewBox="0 0 32 32"><rect x="6" y="5" width="15" height="20" rx="2" fill="#4A90E2"/><line x1="9" y1="10" x2="17" y2="10" stroke="#FFF" stroke-width="1.6"/><line x1="9" y1="14" x2="15" y2="14" stroke="#FFF" stroke-width="1.6"/><rect x="13" y="17" width="14" height="8" rx="1.5" transform="rotate(-15 20 21)" fill="#60A5FA" stroke="#FFF" stroke-width="1"/><circle cx="20" cy="21" r="1.8" fill="#FFF"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-medium text-slate-700 mt-1.5 tracking-tight">Undertaking</span>
+                                </button>
+
+                                <button onclick="openModuleModal('Grievance')" class="flex flex-col items-center group">
+                                    <div class="w-14 h-14 rounded-2xl border border-slate-100 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-center group-active:scale-95 transition-transform">
+                                        <svg class="w-7 h-7" viewBox="0 0 32 32"><path d="M6 14 L16 7 L26 14 V26 H6 Z" fill="#93C5FD"/><rect x="9" y="8" width="14" height="14" rx="1.5" fill="#4A90E2"/><circle cx="14" cy="13" r="2" fill="#FFF"/><path d="M6 15 L16 21 L26 15 V26 H6 Z" fill="#4A90E2"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-medium text-slate-700 mt-1.5 tracking-tight">Grievance</span>
+                                </button>
+
+                                <button onclick="openModuleModal('Mentorship')" class="flex flex-col items-center group mt-1">
+                                    <div class="w-14 h-14 rounded-2xl border border-slate-100 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-center group-active:scale-95 transition-transform">
+                                        <svg class="w-7 h-7" viewBox="0 0 32 32"><circle cx="10" cy="14" r="2.8" fill="#4A90E2"/><path d="M5 24 C5 20, 15 20, 15 24 Z" fill="#4A90E2"/><circle cx="22" cy="17" r="2.5" fill="#4A90E2"/><path d="M18 25 C18 22, 26 22, 26 25 Z" fill="#4A90E2"/><rect x="13" y="6" width="11" height="6" rx="1.5" fill="#4A90E2"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-medium text-slate-700 mt-1.5 tracking-tight">Mentorship</span>
+                                </button>
+
+                                <button onclick="openModuleModal('NEFT Form')" class="flex flex-col items-center group mt-1">
+                                    <div class="w-14 h-14 rounded-2xl border border-slate-100 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-center group-active:scale-95 transition-transform">
+                                        <svg class="w-7 h-7" viewBox="0 0 32 32"><path d="M8 5 H19 L24 10 V27 H8 Z" fill="#4A90E2"/><line x1="11" y1="14" x2="20" y2="14" stroke="#FFF" stroke-width="1.6"/><line x1="11" y1="18" x2="20" y2="18" stroke="#FFF" stroke-width="1.6"/><line x1="11" y1="22" x2="17" y2="22" stroke="#FFF" stroke-width="1.6"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-medium text-slate-700 mt-1.5 tracking-tight">NEFT Form</span>
+                                </button>
+
+                                <!-- Performance Button -> Opens Exact Performance / Report Card Screen (Screenshots 5-7) -->
+                                <button onclick="navigateTo('performance')" class="flex flex-col items-center group mt-1">
+                                    <div class="w-14 h-14 rounded-2xl border border-blue-200 bg-blue-50/40 shadow-[0_2px_8px_rgba(74,144,226,0.12)] flex items-center justify-center group-active:scale-95 transition-transform">
+                                        <svg class="w-7 h-7" viewBox="0 0 32 32"><polyline points="5,6 5,25 27,25" fill="none" stroke="#4A90E2" stroke-width="2" stroke-linecap="round"/><rect x="9" y="18" width="3.5" height="7" fill="#93C5FD" stroke="#4A90E2" stroke-width="1.2"/><rect x="15" y="14" width="3.5" height="11" fill="#93C5FD" stroke="#4A90E2" stroke-width="1.2"/><rect x="21" y="10" width="3.5" height="15" fill="#93C5FD" stroke="#4A90E2" stroke-width="1.2"/><polyline points="8,14 15,10 23,6" fill="none" stroke="#4A90E2" stroke-width="2" stroke-linecap="round"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-bold text-[#3B82F6] mt-1.5 tracking-tight">Performance</span>
+                                </button>
+
+                                <button onclick="openModuleModal('Request Center')" class="flex flex-col items-center group mt-1">
+                                    <div class="w-14 h-14 rounded-2xl border border-slate-100 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-center group-active:scale-95 transition-transform">
+                                        <svg class="w-7 h-7" viewBox="0 0 32 32"><rect x="7" y="5" width="15" height="21" rx="2" fill="#4A90E2"/><line x1="10" y1="10" x2="18" y2="10" stroke="#FFF" stroke-width="1.6"/><line x1="10" y1="14" x2="16" y2="14" stroke="#FFF" stroke-width="1.6"/><path d="M18 22 L24 14 L27 16 L21 24 Z" fill="#60A5FA" stroke="#FFF" stroke-width="1"/></svg>
+                                    </div>
+                                    <span class="text-[10.5px] font-medium text-slate-700 mt-1.5 tracking-tight">Request Center</span>
+                                </button>
+                            </div>
+
+                            <!-- Expandable Extra Quick Services Row -->
+                            <div id="extra-quick-services" class="hidden grid grid-cols-4 gap-2 text-center mt-3 pt-3 border-t border-slate-100">
+                                <button onclick="openModuleModal('Library')" class="flex flex-col items-center">
+                                    <div class="w-14 h-14 rounded-2xl border border-slate-100 bg-blue-50/50 flex items-center justify-center text-[#4A90E2]">
+                                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-medium text-slate-700 mt-1.5">Library</span>
+                                </button>
+                                <button onclick="openModuleModal('Transport')" class="flex flex-col items-center">
+                                    <div class="w-14 h-14 rounded-2xl border border-slate-100 bg-blue-50/50 flex items-center justify-center text-[#4A90E2]">
+                                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10z"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-medium text-slate-700 mt-1.5">Transport</span>
+                                </button>
+                                <button onclick="openModuleModal('Hostel')" class="flex flex-col items-center">
+                                    <div class="w-14 h-14 rounded-2xl border border-slate-100 bg-blue-50/50 flex items-center justify-center text-[#4A90E2]">
+                                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-medium text-slate-700 mt-1.5">Hostel</span>
+                                </button>
+                                <button onclick="openModuleModal('My Account')" class="flex flex-col items-center">
+                                    <div class="w-14 h-14 rounded-2xl border border-slate-100 bg-blue-50/50 flex items-center justify-center text-[#4A90E2]">
+                                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-medium text-slate-700 mt-1.5">Profile</span>
+                                </button>
+                            </div>
+
+                            <button onclick="toggleQuickServices()" class="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-white px-7 py-1 rounded-full shadow-sm border border-slate-100 flex items-center justify-center text-[#4A90E2] hover:bg-blue-50 transition-colors">
+                                <svg id="chevron-icon" class="w-5 h-5 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Assessment Hub Section -->
+                        <div class="pt-2">
+                            <h3 class="text-[13.5px] font-bold text-slate-800 px-1 mb-2.5">Assessment Hub</h3>
+                            <div class="bg-white rounded-[24px] p-4 shadow-sm border border-slate-100 grid grid-cols-4 gap-2 text-center">
+                                <button onclick="openModuleModal('Admit Card')" class="flex flex-col items-center group">
+                                    <div class="w-14 h-14 rounded-full bg-[#FDECEF] border-2 border-[#F5A3B3] flex items-center justify-center group-active:scale-95 transition-transform">
+                                        <svg class="w-6 h-6 text-[#F29BA9]" fill="currentColor" viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-medium text-slate-700 mt-2">Admit Card</span>
+                                </button>
+
+                                <button onclick="openModuleModal('Exam Form')" class="flex flex-col items-center group">
+                                    <div class="w-14 h-14 rounded-full bg-[#EFEBFD] border-2 border-[#B6A4F5] flex items-center justify-center group-active:scale-95 transition-transform">
+                                        <svg class="w-6 h-6 text-[#A896F2]" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-4 14H8v-2h2v2zm0-4H8v-2h2v2zm6 4h-4v-2h4v2zm0-4h-4v-2h4v2z"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-medium text-slate-700 mt-2">Exam Form</span>
+                                </button>
+
+                                <!-- Report Card -> Navigates directly to Performance / Report Card Screen -->
+                                <button onclick="navigateTo('performance')" class="flex flex-col items-center group">
+                                    <div class="w-14 h-14 rounded-full bg-[#E6F7F1] border-2 border-[#9ADBC4] flex items-center justify-center group-active:scale-95 transition-transform">
+                                        <svg class="w-6 h-6 text-[#8CD4BA]" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14H7v-2h5v2zm5-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-bold text-emerald-700 mt-2">Report Card</span>
+                                </button>
+
+                                <button onclick="openModuleModal('Seating Plan')" class="flex flex-col items-center group">
+                                    <div class="w-14 h-14 rounded-full bg-[#E5F4FD] border-2 border-[#8ECDF7] flex items-center justify-center group-active:scale-95 transition-transform">
+                                        <svg class="w-6 h-6 text-[#7DC4F5]" fill="currentColor" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-medium text-slate-700 mt-2">Seating Plan</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+
+                <!-- ==================================================== -->
+                <!-- SCREEN 2: PERFORMANCE / REPORT CARD (SCREENSHOTS 5-7)-->
+                <!-- ==================================================== -->
+                <section id="view-performance" class="view-section hidden flex-1 flex flex-col overflow-hidden bg-[#F4F6FA]">
+                    <!-- Top Header Bar -->
+                    <header class="bg-white px-4 py-3 flex items-center justify-between shadow-xs border-b border-slate-100 z-20">
+                        <button onclick="navigateTo('home')" class="p-1.5 -ml-1.5 text-slate-800 hover:bg-slate-100 rounded-full">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                            </svg>
+                        </button>
+                        <div class="flex flex-col items-center">
+                            <h1 class="text-[18px] font-bold text-slate-900 leading-tight">Performance</h1>
+                            <div class="mt-1 px-3 py-0.5 rounded-full border border-slate-300 bg-slate-50 flex items-center space-x-1.5">
+                                <svg class="w-3 h-3 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <rect x="6" y="2" width="12" height="20" rx="2"/>
+                                    <line x1="12" y1="18" x2="12.01" y2="18" stroke-width="2.5"/>
+                                </svg>
+                                <span class="student-id-text text-[11px] font-bold text-slate-700 tracking-wide">264170018</span>
+                            </div>
+                        </div>
+                        <span class="app-version-text text-[12.5px] font-semibold text-slate-700">3.1.9</span>
+                    </header>
+
+                    <!-- Scrollable Content with Blue Curved Backdrop -->
+                    <div class="flex-1 overflow-y-auto no-scrollbar pb-28 relative">
+                        <!-- Blue Top Backdrop matching Screenshot 5 & 7 -->
+                        <div class="bg-[#4A9CE8] pt-3 pb-24 px-4 rounded-b-[28px]">
+                            <!-- Collapsible Filter Header (Screenshot 7) -->
+                            <button onclick="togglePerfFilterCard()" class="w-full flex items-center justify-between text-white pb-2.5">
+                                <span class="text-[14.5px] font-bold">Report Card</span>
+                                <svg id="perf-filter-chevron" class="w-5 h-5 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/>
+                                </svg>
+                            </button>
+
+                            <!-- White Filter Form Card -->
+                            <div id="perf-filter-card" class="bg-white rounded-[22px] p-4 shadow-md space-y-3">
+                                <div id="perf-full-filters" class="space-y-3">
+                                    <div>
+                                        <label class="block text-[12.5px] font-semibold text-slate-700 mb-1">Academic Year <span class="text-rose-500">*</span></label>
+                                        <select id="perf-year" class="ems-select w-full h-11 px-3.5 rounded-xl border border-slate-300 text-[13.5px] font-medium text-slate-800 bg-white focus:outline-none focus:border-[#4A9CE8]">
+                                            <option value="2026-2027" selected>2026-2027</option>
+                                            <option value="2025-2026">2025-2026</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[12.5px] font-semibold text-slate-700 mb-1">Exam Session <span class="text-rose-500">*</span></label>
+                                        <select id="perf-session" class="ems-select w-full h-11 px-3.5 rounded-xl border border-slate-300 text-[13.5px] font-medium text-slate-800 bg-white focus:outline-none focus:border-[#4A9CE8]">
+                                            <option value="Fall 2026-2027" selected>Fall 2026-2027</option>
+                                            <option value="Spring 2026-2027">Spring 2026-2027</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[12.5px] font-semibold text-slate-700 mb-1">Class <span class="text-rose-500">*</span></label>
+                                        <select id="perf-class" class="ems-select w-full h-11 px-3.5 rounded-xl border border-slate-300 text-[13px] font-medium text-slate-800 bg-white focus:outline-none focus:border-[#4A9CE8]">
+                                            <option value="Dip_CSE(AIML) I 2026-2027 - Sem I" selected>Dip_CSE(AIML) I 2026-2027 - Sem I</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[12.5px] font-semibold text-slate-700 mb-1">Division <span class="text-rose-500">*</span></label>
+                                        <select id="perf-division" class="ems-select w-full h-11 px-3.5 rounded-xl border border-slate-300 text-[13.5px] font-medium text-slate-800 bg-white focus:outline-none focus:border-[#4A9CE8]">
+                                            <option value="Section-2" selected>Section-2</option>
+                                            <option value="Section-1">Section-1</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Exam Name Multi-select & Removable Tag Pills -->
+                                <div>
+                                    <label class="block text-[12.5px] font-semibold text-slate-700 mb-1">Exam Name <span class="text-rose-500">*</span></label>
+                                    <select id="perf-exam-select" onchange="addExamFilterPill(this.value)" class="ems-select w-full h-11 px-3.5 rounded-xl border border-slate-300 text-[13px] font-medium text-slate-500 bg-white focus:outline-none focus:border-[#4A9CE8]">
+                                        <option value="">Select Exam Names</option>
+                                        <option value="Mid Term Examination(MTE)">Mid Term Examination(MTE)</option>
+                                        <option value="End Term Examination(ETE)">End Term Examination(ETE)</option>
+                                        <option value="Internal Assessment(IA)">Internal Assessment(IA)</option>
+                                    </select>
+
+                                    <!-- Active Exam Pills Container -->
+                                    <div id="perf-exam-pills" class="flex flex-wrap gap-1.5 mt-2">
+                                        <!-- Rendered dynamically -->
+                                    </div>
+                                </div>
+
+                                <!-- Full-Width Blue Search Button -->
+                                <button onclick="searchPerformanceResults()" class="w-full h-11 rounded-xl bg-[#4A9CE8] hover:bg-[#3A8AD8] text-white font-bold text-[14.5px] shadow-sm active:scale-[0.98] transition-all mt-1">
+                                    Search
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Overlapping Report Card Summary Header Bar + Subject Accordion List -->
+                        <div class="px-4 -mt-16 space-y-3 relative z-10">
+                            <!-- Report Card Bar with Grid Icon (⊞) -->
+                            <div class="bg-white rounded-2xl px-4 py-3.5 shadow-sm border border-slate-100 flex items-center justify-between">
+                                <span class="text-[15.5px] font-extrabold text-slate-900">Report Card</span>
+                                <button onclick="toggleAllPerfAccordions()" class="text-slate-700 hover:text-[#4A9CE8] p-1" title="Expand/Collapse All Subjects">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                                        <rect x="3" y="3" width="7" height="7" rx="1"/>
+                                        <rect x="14" y="3" width="7" height="7" rx="1"/>
+                                        <rect x="3" y="14" width="7" height="7" rx="1"/>
+                                        <rect x="14" y="14" width="7" height="7" rx="1"/>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <!-- Subject Accordion Cards Container -->
+                            <div id="perf-subjects-list" class="space-y-3">
+                                <!-- Rendered dynamically from live store -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================================================== -->
+                <!-- SCREEN 3: TIMETABLE VIEW                             -->
+                <!-- ==================================================== -->
+                <section id="view-timetable" class="view-section hidden flex-1 flex flex-col overflow-hidden bg-[#F4F6FA]">
+                    <header class="bg-white px-4 py-3 flex items-center justify-between shadow-xs border-b border-slate-100 z-10">
+                        <button onclick="navigateTo('home')" class="p-1.5 -ml-1.5 text-slate-800 hover:bg-slate-100 rounded-full">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                            </svg>
+                        </button>
+                        <div class="flex flex-col items-center">
+                            <h1 class="text-[18px] font-bold text-slate-900 leading-tight">TimeTable</h1>
+                            <div class="mt-1 px-3 py-0.5 rounded-full border border-slate-300 bg-slate-50 flex items-center space-x-1.5">
+                                <svg class="w-3 h-3 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <rect x="6" y="2" width="12" height="20" rx="2"/>
+                                    <line x1="12" y1="18" x2="12.01" y2="18" stroke-width="2.5"/>
+                                </svg>
+                                <span class="student-id-text text-[11px] font-bold text-slate-700 tracking-wide">264170018</span>
+                            </div>
+                        </div>
+                        <span class="app-version-text text-[12.5px] font-semibold text-slate-700">3.1.9</span>
+                    </header>
+
+                    <div class="flex-1 overflow-y-auto no-scrollbar px-3.5 pt-3.5 pb-28 space-y-3.5">
+                        <!-- Blue Weekly Calendar Card -->
+                        <div class="bg-gradient-to-br from-[#4793E8] to-[#56A2F5] rounded-[22px] p-4 text-white shadow-md">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 rounded-xl bg-white/95 flex items-center justify-center text-[#4793E8] shadow-xs">
+                                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z"/></svg>
+                                    </div>
+                                    <div>
+                                        <h2 id="tt-month-label" class="text-[15px] font-bold leading-tight">Nov 2026</h2>
+                                        <p id="tt-day-subtitle" class="text-[12px] text-white/90 font-medium">Tuesday's Timetable</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <button onclick="shiftWeek(-1)" class="w-9 h-9 rounded-xl bg-white/95 text-[#4793E8] flex items-center justify-center shadow-xs active:scale-90 transition-transform">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                                    </button>
+                                    <button onclick="shiftWeek(1)" class="w-9 h-9 rounded-xl bg-white/95 text-[#4793E8] flex items-center justify-center shadow-xs active:scale-90 transition-transform">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="h-[1px] bg-white/25 my-3"></div>
+                            <div id="tt-days-row" class="grid grid-cols-7 gap-1.5 text-center"></div>
+                        </div>
+
+                        <!-- Schedule Header Row -->
+                        <div class="flex items-center justify-between pt-0.5">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-1 h-4 bg-[#4793E8] rounded-full"></span>
+                                <h3 id="tt-schedule-heading" class="text-[14.5px] font-bold text-slate-900">Tuesday Schedule</h3>
+                            </div>
+                            <div class="bg-[#E6F0FD] text-[#4793E8] px-3 py-1 rounded-full flex items-center space-x-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                                <span id="tt-period-count" class="text-[11.5px] font-bold">6 Periods</span>
+                            </div>
+                        </div>
+
+                        <!-- Period Cards Container -->
+                        <div id="tt-periods-list" class="space-y-3"></div>
+                    </div>
+                </section>
+
+                <!-- ==================================================== -->
+                <!-- SCREEN 4: ATTENDANCE VIEW                            -->
+                <!-- ==================================================== -->
+                <section id="view-attendance" class="view-section hidden flex-1 flex flex-col overflow-hidden bg-[#F4F6FA]">
+                    <div class="flex-1 overflow-y-auto no-scrollbar pb-28">
+                        <div class="bg-gradient-to-b from-[#4793E8] to-[#55A1F4] pt-3 pb-16 px-4 rounded-b-[32px] text-white relative">
+                            <div class="flex items-start justify-between">
+                                <button onclick="navigateTo('home')" class="p-1.5 -ml-1.5 text-white hover:bg-white/15 rounded-full">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                                </button>
+                                <div class="flex flex-col items-center">
+                                    <h1 class="text-[18px] font-bold tracking-tight">Attendance</h1>
+                                    <div class="mt-1 px-3 py-0.5 rounded-full border border-white/50 bg-white/15 flex items-center space-x-1.5">
+                                        <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18" stroke-width="2.5"/></svg>
+                                        <span class="student-id-text text-[11px] font-semibold tracking-wide">264170018</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end space-y-2">
+                                    <button onclick="renderAll(); showToast('Attendance synced with live store')" class="w-8 h-8 rounded-full bg-white text-[#4793E8] flex items-center justify-center shadow-xs active:rotate-180 transition-transform duration-500">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                    </button>
+                                    <button onclick="toggleDrawer(true)" class="w-9 h-9 rounded-xl bg-white text-[#4793E8] flex items-center justify-center shadow-sm">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3 Overlapping Tabs -->
+                        <div class="px-4 -mt-12 grid grid-cols-3 gap-3 relative z-10">
+                            <button id="att-tab-daywise" onclick="switchAttendanceTab('daywise')" class="bg-white rounded-[22px] p-3.5 shadow-md border-2 border-[#4793E8] flex flex-col items-center justify-center transition-all">
+                                <svg class="w-9 h-9 text-[#3B82F6]" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 4L6 9v8c0 7.5 5.1 14.5 12 16 6.9-1.5 12-8.5 12-16V9L18 4z" fill="#EFF6FF"/><circle cx="18" cy="14" r="3.5"/><path d="M12 24c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="25" cy="24" r="4" fill="#3B82F6" stroke="#FFF" stroke-width="1.5"/><path d="M23.5 24l1 1 2-2" stroke="#FFF" stroke-width="1.5" stroke-linecap="round"/></svg>
+                                <span class="text-[11.5px] font-bold text-slate-900 mt-2">Day Wise</span>
+                            </button>
+
+                            <button id="att-tab-overall" onclick="switchAttendanceTab('overall')" class="bg-white rounded-[22px] p-3.5 shadow-md border-2 border-transparent flex flex-col items-center justify-center transition-all">
+                                <svg class="w-9 h-9 text-[#3B82F6]" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="5" width="18" height="24" rx="2" fill="#EFF6FF"/><circle cx="21" cy="11" r="2"/><path d="M18 16c0-1.5 1.3-2.5 3-2.5s3 1 3 2.5"/><circle cx="14" cy="20" r="4" fill="#FFF"/><line x1="11" y1="23" x2="8" y2="26" stroke-width="2.2" stroke-linecap="round"/></svg>
+                                <span class="text-[11.5px] font-bold text-slate-800 mt-2">Overall</span>
+                            </button>
+
+                            <button id="att-tab-subject" onclick="switchAttendanceTab('subject')" class="bg-white rounded-[22px] p-3.5 shadow-md border-2 border-transparent flex flex-col items-center justify-center transition-all">
+                                <svg class="w-9 h-9 text-[#3B82F6]" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="6" width="16" height="22" rx="2" fill="#EFF6FF"/><rect x="12" y="4" width="6" height="4" rx="1" fill="#3B82F6"/><circle cx="15" cy="15" r="3.5"/><path d="M13.5 15l1 1 2-2" stroke-linecap="round"/><circle cx="25" cy="21" r="3" fill="#60A5FA"/><path d="M20 29c0-2.5 2.2-4 5-4s5 1.5 5 4" fill="#60A5FA"/></svg>
+                                <span class="text-[11.5px] font-bold text-slate-800 mt-2">Subject Wise</span>
+                            </button>
+                        </div>
+
+                        <!-- Panel 1: Day Wise Attendance -->
+                        <div id="att-panel-daywise" class="px-4 mt-4 space-y-4">
+                            <div class="bg-white rounded-[24px] p-5 shadow-sm border border-slate-100">
+                                <h2 class="text-[14px] font-bold text-slate-900 mb-4">Day Wise Attendance</h2>
+                                <div class="space-y-3.5">
+                                    <div>
+                                        <label class="block text-[12px] font-medium text-slate-600 mb-1.5">Academic Year</label>
+                                        <select id="att-year" class="ems-select w-full h-11 px-3.5 rounded-xl border border-slate-400 text-[14px] font-medium text-slate-800 bg-white">
+                                            <option value="2026-2027" selected>2026-2027</option>
+                                            <option value="2025-2026">2025-2026</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[12px] font-medium text-slate-600 mb-1.5">Semester Numeric</label>
+                                        <select id="att-sem" class="ems-select w-full h-11 px-3.5 rounded-xl border border-slate-400 text-[14px] font-medium text-slate-800 bg-white">
+                                            <option value="1" selected>1</option>
+                                            <option value="2">2</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[12px] font-medium text-slate-600 mb-1.5">Class</label>
+                                        <select id="att-class" class="ems-select w-full h-11 px-3.5 rounded-xl border border-slate-400 text-[13px] font-medium text-slate-800 bg-white">
+                                            <option value="Dip_CSE(AIML) I 2026-2027-Sem I" selected>Dip_CSE(AIML) I 2026-2027-Sem I</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[12px] font-medium text-slate-600 mb-1.5">Month</label>
+                                        <select id="att-month" class="ems-select w-full h-11 px-3.5 rounded-xl border border-slate-400 text-[14px] font-medium text-slate-800 bg-white">
+                                            <option value="December" selected>December</option>
+                                            <option value="November">November</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[12px] font-medium text-slate-600 mb-1.5">Date</label>
+                                        <div class="relative flex items-center">
+                                            <input id="att-date" type="text" value="01 Dec 2026" class="w-full h-11 px-3.5 pr-10 rounded-xl border border-slate-400 text-[14px] font-medium text-slate-800 bg-white">
+                                            <svg class="w-5 h-5 text-[#4793E8] absolute right-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                        </div>
+                                    </div>
+                                    <div class="pt-2 flex justify-center">
+                                        <button onclick="searchDayWiseAttendance()" class="w-[62%] h-11 rounded-full bg-[#4A95EA] hover:bg-[#3A84D8] text-white font-semibold text-[15px] shadow-md active:scale-95 transition-all">
+                                            Search
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Dynamic Day Wise Results Card -->
+                            <div id="daywise-results" class="hidden bg-white rounded-[24px] p-4 shadow-sm border border-slate-100 space-y-2.5">
+                                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                                    <h3 class="text-[13.5px] font-bold text-slate-800">Lecture Log — <span id="res-date-label">01 Dec 2026</span></h3>
+                                    <span id="res-summary-badge" class="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full">Synced</span>
+                                </div>
+                                <div id="daywise-logs-list" class="space-y-2 text-[12px]"></div>
+                            </div>
+                        </div>
+
+                        <!-- Panel 2: Overall Attendance -->
+                        <div id="att-panel-overall" class="hidden px-4 mt-4 space-y-3.5">
+                            <div id="overall-att-card" class="bg-white rounded-[24px] p-5 shadow-sm border border-slate-100 text-center"></div>
+                        </div>
+
+                        <!-- Panel 3: Subject Wise Attendance -->
+                        <div id="att-panel-subject" class="hidden px-4 mt-4 space-y-3">
+                            <div id="subject-att-list" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================================================== -->
+                <!-- PERSISTENT BOTTOM NAVIGATION BAR                     -->
+                <!-- ==================================================== -->
+                <div class="absolute bottom-3 left-3.5 right-3.5 z-30">
+                    <nav class="bg-white/95 backdrop-blur-md rounded-[28px] h-[64px] px-7 shadow-[0_8px_25px_rgba(15,23,42,0.12)] border border-slate-100 flex items-center justify-between relative">
+                        <button onclick="navigateTo('home')" class="flex flex-col items-center justify-center w-16 group">
+                            <svg id="nav-home-icon" class="w-6 h-6 text-[#4A90E2] transition-colors" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                            <span id="nav-home-dot" class="w-1 h-1 rounded-full bg-[#4A90E2] mt-0.5"></span>
+                            <span id="nav-home-text" class="text-[11px] font-bold text-[#4A90E2] mt-0.5">Home</span>
+                        </button>
+
+                        <div class="flex flex-col items-center -mt-7">
+                            <button onclick="openQRModal()" class="w-[54px] h-[54px] rounded-full bg-gradient-to-tr from-[#4591E6] to-[#65B0FB] border-4 border-white shadow-lg flex items-center justify-center text-white active:scale-90 transition-transform" aria-label="Scan QR">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/>
+                                    <rect x="7" y="7" width="3" height="3" fill="currentColor"/>
+                                    <rect x="14" y="7" width="3" height="3" fill="currentColor"/>
+                                    <rect x="7" y="14" width="3" height="3" fill="currentColor"/>
+                                    <path stroke-linecap="round" d="M14 14h3v3h-3z"/>
+                                </svg>
+                            </button>
+                            <span class="text-[11px] font-bold text-slate-900 mt-1">Scan QR</span>
+                        </div>
+
+                        <button onclick="openModuleModal('Notifications')" class="flex flex-col items-center justify-center w-16 group">
+                            <div class="relative">
+                                <svg class="w-6 h-6 text-slate-400 group-hover:text-[#4A90E2] transition-colors" fill="currentColor" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+                                <span id="nav-notif-dot" class="w-2 h-2 rounded-full bg-rose-500 absolute top-0 right-0.5 ring-2 ring-white"></span>
+                            </div>
+                            <span class="text-[11px] font-semibold text-slate-400 mt-1">Notifications</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- ==================================================== -->
+                <!-- INTERACTIVE QR SCANNER MODAL (REAL ATTENDANCE MARKER) -->
+                <!-- ==================================================== -->
+                <div id="qr-modal" class="hidden absolute inset-0 bg-slate-950/92 z-50 flex flex-col items-center justify-between p-5 text-white">
+                    <div class="w-full flex items-center justify-between">
+                        <span class="text-[15px] font-bold">Smart QR Attendance</span>
+                        <button onclick="closeQRModal()" class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center">✕</button>
+                    </div>
+
+                    <div class="flex flex-col items-center text-center w-full">
+                        <div class="w-56 h-56 rounded-3xl border-2 border-white/30 relative overflow-hidden bg-slate-900 flex items-center justify-center shadow-2xl">
+                            <div class="absolute top-3 left-3 w-8 h-8 border-t-4 border-l-4 border-[#5CA8F8] rounded-tl-xl"></div>
+                            <div class="absolute top-3 right-3 w-8 h-8 border-t-4 border-r-4 border-[#5CA8F8] rounded-tr-xl"></div>
+                            <div class="absolute bottom-3 left-3 w-8 h-8 border-b-4 border-l-4 border-[#5CA8F8] rounded-bl-xl"></div>
+                            <div class="absolute bottom-3 right-3 w-8 h-8 border-b-4 border-r-4 border-[#5CA8F8] rounded-br-xl"></div>
+                            <div class="qr-laser absolute left-4 right-4 h-0.5 bg-[#5CA8F8] shadow-[0_0_12px_#5CA8F8]"></div>
+                            <svg class="w-24 h-24 text-white/25" fill="currentColor" viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v3h-3v-3zm-5 0h3v3h-3v-3zm5 5h3v3h-3v-3zm-5 0h3v3h-3v-3z"/></svg>
+                        </div>
+                        <p class="text-[12px] text-slate-300 mt-4 max-w-[270px]">Select or enter a period QR code to mark attendance live for <span class="student-id-text text-white font-bold">264170018</span>:</p>
+
+                        <div class="w-full mt-3 space-y-2">
+                            <select id="qr-period-select" class="w-full h-10 px-3 rounded-xl bg-slate-800 border border-slate-700 text-[12px] font-semibold text-white">
+                                <!-- Populated dynamically with active periods -->
+                            </select>
+                            <input id="qr-code-input" type="text" placeholder="Or enter Classroom QR Token (e.g. QR-N1DB104B)" class="w-full h-10 px-3 rounded-xl bg-slate-800 border border-slate-700 text-[12px] text-white placeholder-slate-400">
+                        </div>
+                    </div>
+
+                    <button onclick="executeQRScan()" class="w-full py-3.5 rounded-2xl bg-[#4A9CE8] hover:bg-[#3B82F6] font-bold text-[14px] shadow-lg active:scale-95 transition-transform">
+                        Verify QR & Mark Present
+                    </button>
+                </div>
+
+                <!-- ==================================================== -->
+                <!-- UNIVERSAL MODULE / INTERACTIVE SHEET MODAL           -->
+                <!-- ==================================================== -->
+                <div id="info-modal" class="hidden absolute inset-0 bg-slate-900/50 z-50 flex items-end justify-center p-3">
+                    <div class="bg-white w-full rounded-[28px] p-5 shadow-2xl max-h-[84%] flex flex-col">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div>
+                                <h3 id="modal-title" class="text-[16px] font-extrabold text-slate-900">Module</h3>
+                                <p id="modal-subtitle" class="text-[11px] text-slate-500">Anannay Chaudhary • ID: 264170018</p>
+                            </div>
+                            <button onclick="closeInfoModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
+                        </div>
+                        <div id="modal-body" class="py-3.5 overflow-y-auto no-scrollbar text-[13px] text-slate-700 space-y-3"></div>
+                        <button onclick="closeInfoModal()" class="w-full py-3 rounded-2xl bg-[#4A9CE8] text-white font-semibold text-[13.5px] mt-1">
+                            Done
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mobile App Toast -->
+                <div id="toast-banner" class="hidden absolute top-14 left-4 right-4 bg-slate-900/95 text-white text-[12px] font-semibold px-4 py-3 rounded-2xl shadow-lg z-50 text-center"></div>
+            </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- 2. DEDICATED ADMIN CONTROL PANEL                         -->
+        <!-- ======================================================== -->
+        <div id="admin-pane" class="hidden flex-1 h-full max-h-[850px] bg-white rounded-none sm:rounded-[28px] shadow-xl border border-slate-200/80 flex flex-col overflow-hidden">
+            <!-- Admin Panel Header -->
+            <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center space-x-3">
+                    <div class="w-9 h-9 rounded-xl bg-[#4A9CE8] flex items-center justify-center text-white font-extrabold shadow-xs">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                    </div>
+                    <div>
+                        <h2 class="text-[16px] font-extrabold tracking-tight">iCloudEMS Admin Control Center</h2>
+                        <p class="text-[11px] text-slate-400">Live ERP Database Editor • Instant Student Portal Sync & Audit Trail</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="exportDataJSON()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11.5px] font-semibold text-slate-200">
+                        Export JSON
+                    </button>
+                    <button onclick="resetAllData()" class="px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-[11.5px] font-semibold text-rose-300">
+                        Reset Default
+                    </button>
+                </div>
+            </div>
+
+            <!-- Admin Horizontal Navigation Tabs -->
+            <div class="bg-[#F4F7FB] px-4 py-2.5 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <button id="adm-tab-overview" onclick="switchAdminTab('overview')" class="adm-nav-btn px-3.5 py-2 rounded-xl text-[12px] font-bold bg-[#4A9CE8] text-white whitespace-nowrap shadow-2xs">📊 Overview</button>
+                <button id="adm-tab-profile" onclick="switchAdminTab('profile')" class="adm-nav-btn px-3.5 py-2 rounded-xl text-[12px] font-bold text-slate-600 hover:bg-white whitespace-nowrap">👤 Student Profile</button>
+                <button id="adm-tab-performance" onclick="switchAdminTab('performance')" class="adm-nav-btn px-3.5 py-2 rounded-xl text-[12px] font-bold text-slate-600 hover:bg-white whitespace-nowrap">🎓 Performance / Marks</button>
+                <button id="adm-tab-timetable" onclick="switchAdminTab('timetable')" class="adm-nav-btn px-3.5 py-2 rounded-xl text-[12px] font-bold text-slate-600 hover:bg-white whitespace-nowrap">🗓️ Timetable & QR</button>
+                <button id="adm-tab-attendance" onclick="switchAdminTab('attendance')" class="adm-nav-btn px-3.5 py-2 rounded-xl text-[12px] font-bold text-slate-600 hover:bg-white whitespace-nowrap">✅ Attendance</button>
+                <button id="adm-tab-campus" onclick="switchAdminTab('campus')" class="adm-nav-btn px-3.5 py-2 rounded-xl text-[12px] font-bold text-slate-600 hover:bg-white whitespace-nowrap">🔔 Fees, Notices & Exams</button>
+                <button id="adm-tab-logs" onclick="switchAdminTab('logs')" class="adm-nav-btn px-3.5 py-2 rounded-xl text-[12px] font-bold text-slate-600 hover:bg-white whitespace-nowrap flex items-center space-x-1.5">
+                    <span>📜 Audit Logs</span>
+                    <span id="adm-log-badge" class="bg-slate-200 text-slate-800 px-1.5 py-0.2 rounded-full text-[10px]">0</span>
+                </button>
+            </div>
+
+            <!-- Admin Main Content Workspace -->
+            <div id="admin-content-area" class="flex-1 overflow-y-auto thin-scroll p-5 bg-[#F8FAFC]">
+                <!-- Dynamically Rendered Admin Tab Content -->
+            </div>
+        </div>
+    </div>
+
+<script>
+// =========================================================================
+// 1. DEFAULT SEED DATA & AUTH SESSION STORE
+// =========================================================================
+const STORAGE_KEY = 'icloudems_full_state_v3';
+const SESSION_KEY = 'icloudems_auth_session_v1';
+
+const DEFAULT_STATE = {
+    profile: {
+        name: "Anannay Chaudhary",
+        firstName: "Anannay",
+        id: "264170018",
+        academicYear: "2026-2027",
+        examSession: "Fall 2026-2027",
+        semester: "1",
+        className: "Dip_CSE(AIML) I 2026-2027 - Sem I",
+        division: "Section-2",
+        greeting: "Good Afternoon",
+        tagline: "Keep learning, keep growing",
+        version: "3.1.9",
+        email: "anannay.264170018@galgotiasuniversity.edu.in"
+    },
+    selectedExams: ["Mid Term Examination(MTE)"],
+    performance: [
+        {
+            id: "subj-1",
+            index: 1,
+            name: "APPLIED MATHEMATICS-I - PP",
+            code: "N1DF101T",
+            examType: "Mid Term Examination(MTE)",
+            examLabel: "Mid Term Examination",
+            marksObtained: "31.00",
+            maxMarks: "50.00",
+            status: "Pending",
+            statusNote: "Result Pending – Contact Exam Coordinator of Department",
+            expanded: true
+        },
+        {
+            id: "subj-2",
+            index: 2,
+            name: "Applied Physics-I - PP",
+            code: "N1DF102T",
+            examType: "Mid Term Examination(MTE)",
+            examLabel: "Mid Term Examination",
+            marksObtained: "38.00",
+            maxMarks: "50.00",
+            status: "Published / Pass",
+            statusNote: "Verified & Published by Examination Cell",
+            expanded: false
+        },
+        {
+            id: "subj-3",
+            index: 3,
+            name: "Fundamentals of Computer System - PP",
+            code: "N1DF103T",
+            examType: "Mid Term Examination(MTE)",
+            examLabel: "Mid Term Examination",
+            marksObtained: "42.00",
+            maxMarks: "50.00",
+            status: "Published / Pass",
+            statusNote: "Verified & Published by Examination Cell",
+            expanded: false
+        },
+        {
+            id: "subj-4",
+            index: 4,
+            name: "Basic Chemistry - PP",
+            code: "N1DF104T",
+            examType: "Mid Term Examination(MTE)",
+            examLabel: "Mid Term Examination",
+            marksObtained: "35.50",
+            maxMarks: "50.00",
+            status: "Published / Pass",
+            statusNote: "Verified & Published by Examination Cell",
+            expanded: false
+        }
+    ],
+    timetable: [
+        { short: "MON", date: 30, full: "Monday", periods: [
+            { id: "mon-1", time: "10:00 - 10:50", room: "GU_GPTC- 107 GBS", title: "DIP_CSE I 2026-2027 Sem I - Applied Mathematics-I (PP) N1DF101T Section-2 (GU_GPTC- 107 GBS)", faculty: ["Sharma Shikha"], status: "Present", qrToken: "QR-MON-101" },
+            { id: "mon-2", time: "11:00 - 11:50", room: "GBS-408", title: "DIP_CSE I 2026-2027 Sem I - Applied Physics-I (PP) N1DF102T Section-2 (GBS-408)", faculty: ["Dr. R. K. Verma"], status: "Present", qrToken: "QR-MON-102" }
+        ]},
+        { short: "TUE", date: 1, full: "Tuesday", periods: [
+            { id: "tue-1", time: "13:10 - 14:00", room: "GU_GPTC- 107 GBS", title: "DIP_CSE I 2026-2027 Sem I - Applied Mathematics-I (PP) N1DF101T Section-2 (GU_GPTC- 107 GBS)", faculty: ["Sharma Shikha"], status: "Present", qrToken: "QR-N1DF101T" },
+            { id: "tue-2", time: "14:05 - 14:55", room: "GU_GPTC- 107 GBS", title: "DIP_CSE I 2026-2027 Sem I - Basic Communication (PP) N1DB103B Section-2 (GU_GPTC- 107 GBS)", faculty: ["Arora Ruchi"], status: "Present", qrToken: "QR-N1DB103B-1" },
+            { id: "tue-3", time: "15:00 - 15:50", room: "GBS-408", title: "DIP_CSE I 2026-2027 Sem I - Basic Communication (PP) N1DB103B Section-2 (GBS-408)", faculty: ["Arora Ruchi"], status: "Present", qrToken: "QR-N1DB103B-2" },
+            { id: "tue-4", time: "15:50 - 16:40", room: "GU_GPTC_303", title: "DIP_CSE I 2026-2027 Sem I - (PP) N1DB104B Section-2 (GU_GPTC_303)", faculty: ["Dr. Aparna Tyagi", "Dr. Nitish Sinha"], status: "Pending", qrToken: "QR-N1DB104B" }
+        ]},
+        { short: "WED", date: 2, full: "Wednesday", periods: [
+            { id: "wed-1", time: "09:30 - 10:20", room: "GU_GPTC_303", title: "DIP_CSE I 2026-2027 Sem I - Fundamentals of Computer System (PP) N1DF103T Section-2", faculty: ["Dr. Aparna Tyagi"], status: "Present", qrToken: "QR-WED-103" },
+            { id: "wed-2", time: "14:05 - 14:55", room: "GBS-408", title: "DIP_CSE I 2026-2027 Sem I - Basic Chemistry (PP) N1DF104T Section-2", faculty: ["Dr. Nitish Sinha"], status: "Pending", qrToken: "QR-WED-104" }
+        ]},
+        { short: "THU", date: 3, full: "Thursday", periods: [
+            { id: "thu-1", time: "11:00 - 11:50", room: "GBS-408", title: "DIP_CSE I 2026-2027 Sem I - Applied Physics-I Lab (PP) N1DF102P Section-2", faculty: ["Dr. R. K. Verma"], status: "Pending", qrToken: "QR-THU-102" }
+        ]},
+        { short: "FRI", date: 4, full: "Friday", periods: [
+            { id: "fri-1", time: "10:00 - 10:50", room: "GU_GPTC- 107 GBS", title: "DIP_CSE I 2026-2027 Sem I - Applied Mathematics-I (PP) N1DF101T Section-2", faculty: ["Sharma Shikha"], status: "Pending", qrToken: "QR-FRI-101" }
+        ]},
+        { short: "SAT", date: 5, full: "Saturday", periods: [
+            { id: "sat-1", time: "10:30 - 11:30", room: "AUDITORIUM-B", title: "DIP_CSE I 2026-2027 Sem I - Mentorship & Career Workshop Section-2", faculty: ["Dr. Aparna Tyagi"], status: "Pending", qrToken: "QR-SAT-100" }
+        ]},
+        { short: "SUN", date: 6, full: "Sunday", periods: [] }
+    ],
+    attendanceSubjects: [
+        { id: "att-1", code: "N1DF101T", name: "Applied Mathematics-I - PP", faculty: "Sharma Shikha", attended: 32, total: 36 },
+        { id: "att-2", code: "N1DF102T", name: "Applied Physics-I - PP", faculty: "Dr. R. K. Verma", attended: 28, total: 32 },
+        { id: "att-3", code: "N1DF103T", name: "Fundamentals of Computer System - PP", faculty: "Dr. Aparna Tyagi", attended: 31, total: 36 },
+        { id: "att-4", code: "N1DB103B", name: "Basic Communication - PP", faculty: "Arora Ruchi", attended: 30, total: 36 }
+    ],
+    fees: [
+        { id: "fee-1", title: "Semester I Academic & Lab Tuition", amount: "45000", dueDate: "15 Aug 2026", status: "Paid", receipt: "EMS-2026-8841" },
+        { id: "fee-2", title: "Mid-Term Examination Processing Fee", amount: "1500", dueDate: "10 Dec 2026", status: "Due", receipt: "PENDING" }
+    ],
+    notifications: [
+        { id: "not-1", tag: "PERFORMANCE", title: "MTE Marks Uploaded (N1DF101T)", message: "Mid Term Examination marks for Applied Mathematics-I (31.00/50.00) recorded. Status: Pending verification.", time: "Today, 3:34 PM" },
+        { id: "not-2", tag: "TIMETABLE", title: "Room Allocation GBS-408", message: "Basic Communication (15:00 - 15:50) scheduled in GBS-408 with Prof. Arora Ruchi.", time: "Today, 1:45 PM" }
+    ],
+    holidays: [
+        { id: "hol-1", name: "Christmas Day", date: "25 Dec 2026", type: "Gazetted Holiday" },
+        { id: "hol-2", name: "New Year's Day", date: "01 Jan 2027", type: "University Holiday" }
+    ],
+    assessment: {
+        examCenter: "GU_GPTC Block — Room 303",
+        seatNumber: "Row B • Seat 14",
+        reportingTime: "09:15 AM",
+        admitCardPublished: true
+    },
+    requests: [
+        { id: "req-1", type: "Grievance", subject: "Applied Mathematics-I MTE Result Status", detail: "Requesting update on Pending status for N1DF101T.", status: "Open", reply: "Under review by Exam Coordinator." }
+    ],
+    logs: [
+        {
+            id: "log-init",
+            timestamp: "01 Dec 2026, 03:34:00 PM",
+            actor: "System",
+            module: "System",
+            action: "INIT",
+            target: "iCloudEMS v3.1.9 Database",
+            diff: "Initialized student record 264170018 (Anannay Chaudhary)"
+        }
+    ]
+};
+
+// =========================================================================
+// 2. STATE MANAGEMENT, ROLE-BASED AUTH & AUDIT LOGGER
+// =========================================================================
+let appState = loadState();
+let authSession = loadSession();
+let currentStudentView = 'home';
+let selectedDayIdx = 1; // TUE 1
+let currentAdminTab = 'overview';
+let currentWorkspaceMode = 'student';
+let perfFilterExpanded = true;
+let logoTapCount = 0;
+let logoTapTimer = null;
+
+function loadSession() {
+    try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (!raw) return { role: 'student', userId: '264170018', adminRole: '' };
+        return JSON.parse(raw);
+    } catch (e) {
+        return { role: 'student', userId: '264170018', adminRole: '' };
+    }
+}
+
+function saveSession() {
+    try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify(authSession));
+    } catch (e) {}
+}
+
+function applySessionUI() {
+    const authScreen = document.getElementById('auth-screen');
+    const workspaceContainer = document.getElementById('workspace-container');
+    const adminTopBar = document.getElementById('admin-top-bar');
+    const studentPane = document.getElementById('student-pane');
+    const adminPane = document.getElementById('admin-pane');
+
+    if (!authSession || !authSession.role || authSession.role === 'logged_out') {
+        authScreen.classList.remove('hidden');
+        workspaceContainer.classList.add('hidden');
+        adminTopBar.classList.add('hidden');
+        return;
+    }
+
+    authScreen.classList.add('hidden');
+    workspaceContainer.classList.remove('hidden');
+
+    if (authSession.role === 'student') {
+        // Completely hide Admin Panel & Admin Top Bar for Student role
+        adminTopBar.classList.add('hidden');
+        adminPane.classList.add('hidden');
+        studentPane.classList.remove('hidden');
+        currentWorkspaceMode = 'student';
+    } else if (authSession.role === 'admin') {
+        // Show Admin Control Bar & Admin Panel
+        adminTopBar.classList.remove('hidden');
+        document.getElementById('admin-role-badge').textContent = authSession.adminRole || 'Super Admin';
+        document.getElementById('admin-operator-label').textContent = `Authenticated as ${authSession.userId} • Live ERP Sync Active`;
+        if (window.innerWidth >= 1024 && currentWorkspaceMode === 'student') {
+            setWorkspaceMode('split');
+        } else if (currentWorkspaceMode === 'student') {
+            setWorkspaceMode('admin');
+        } else {
+            setWorkspaceMode(currentWorkspaceMode);
+        }
+    }
+}
+
+function switchLoginRole(role) {
+    const stuTab = document.getElementById('login-tab-student');
+    const admTab = document.getElementById('login-tab-admin');
+    const stuForm = document.getElementById('student-login-form');
+    const admForm = document.getElementById('admin-login-form');
+    document.getElementById('login-error-box').classList.add('hidden');
+
+    if (role === 'student') {
+        stuTab.classList.add('bg-white', 'text-[#4591E6]', 'shadow-xs');
+        stuTab.classList.remove('text-slate-600');
+        admTab.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+        admTab.classList.add('text-slate-600');
+        stuForm.classList.remove('hidden');
+        admForm.classList.add('hidden');
+    } else {
+        admTab.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+        admTab.classList.remove('text-slate-600');
+        stuTab.classList.remove('bg-white', 'text-[#4591E6]', 'shadow-xs');
+        stuTab.classList.add('text-slate-600');
+        admForm.classList.remove('hidden');
+        stuForm.classList.add('hidden');
+    }
+}
+
+function togglePasswordVisibility(inputId) {
+    const inp = document.getElementById(inputId);
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function fillStudentDemo() {
+    document.getElementById('stu-login-id').value = appState.profile.id || '264170018';
+    document.getElementById('stu-login-pass').value = 'student123';
+}
+
+function fillAdminDemo() {
+    document.getElementById('adm-login-id').value = 'EMP-9001';
+    document.getElementById('adm-login-pass').value = 'admin@2026';
+}
+
+function handleStudentLogin(e) {
+    e.preventDefault();
+    const enteredId = document.getElementById('stu-login-id').value.trim();
+    const enteredPass = document.getElementById('stu-login-pass').value.trim();
+    const errBox = document.getElementById('login-error-box');
+
+    if (!enteredId || enteredPass.length < 4) {
+        errBox.textContent = "Invalid Student ID or Password. Use demo password: student123";
+        errBox.classList.remove('hidden');
+        logAudit(`Unknown (${enteredId})`, "Auth", "LOGIN_FAILED", "Student Portal", "Invalid student credentials entered");
+        return;
+    }
+
+    // If user enters a custom ID different from default, update profile ID or keep Anannay Chaudhary
+    if (enteredId !== appState.profile.id && enteredId !== '264170018') {
+        appState.profile.id = enteredId;
+    }
+
+    authSession = { role: 'student', userId: appState.profile.id, adminRole: '' };
+    saveSession();
+    logAudit(`Student (${appState.profile.id})`, "Auth", "LOGIN", "Student Portal", `Signed in as ${appState.profile.name} (${appState.profile.id})`);
+    applySessionUI();
+    navigateTo('home');
+    showToast(`Welcome back, ${appState.profile.firstName}!`);
+}
+
+function handleAdminLogin(e) {
+    e.preventDefault();
+    const empId = document.getElementById('adm-login-id').value.trim();
+    const secKey = document.getElementById('adm-login-pass').value.trim();
+    const roleClearance = document.getElementById('adm-login-role').value;
+    const errBox = document.getElementById('login-error-box');
+
+    const validIds = ['admin@icloudems.edu', 'emp-9001', 'admin'];
+    const validKeys = ['admin@2026', 'admin123', '264170018'];
+
+    if (!validIds.includes(empId.toLowerCase()) || !validKeys.includes(secKey)) {
+        errBox.textContent = "Access Denied: Invalid Admin ID or Security Key. (Hint: EMP-9001 / admin@2026)";
+        errBox.classList.remove('hidden');
+        logAudit(`Intruder (${empId || 'Blank'})`, "Auth", "LOGIN_FAILED", "Admin Gateway", "Failed administrative authentication attempt");
+        return;
+    }
+
+    authSession = { role: 'admin', userId: empId.toUpperCase(), adminRole: roleClearance };
+    saveSession();
+    logAudit(`Admin (${empId.toUpperCase()})`, "Auth", "ADMIN_LOGIN", roleClearance, `Authenticated into iCloudEMS Admin Control Center`);
+    currentWorkspaceMode = window.innerWidth >= 1024 ? 'split' : 'admin';
+    applySessionUI();
+    renderAdminTab();
+    showToast(`Authenticated as ${roleClearance}`);
+}
+
+function logoutUser() {
+    const prevRole = authSession.role === 'admin' ? `Admin (${authSession.userId})` : `Student (${authSession.userId})`;
+    logAudit(prevRole, "Auth", "LOGOUT", "Session Ended", "User signed out to Login Portal");
+    authSession = { role: 'logged_out', userId: '', adminRole: '' };
+    saveSession();
+    applySessionUI();
+    switchLoginRole('student');
+}
+
+// Hidden 5-tap shortcut on iCloudEMS logo to jump directly to Admin Login tab
+function handleSecretLogoTap() {
+    logoTapCount++;
+    clearTimeout(logoTapTimer);
+    logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 1500);
+    if (logoTapCount >= 5) {
+        logoTapCount = 0;
+        authSession = { role: 'logged_out', userId: '', adminRole: '' };
+        saveSession();
+        applySessionUI();
+        switchLoginRole('admin');
+    }
+}
+
+function loadState() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        return JSON.parse(raw);
+    } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+}
+
+function saveState() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    } catch (e) {
+        console.error("Storage error", e);
+    }
+    syncAllViews();
+}
+
+function logAudit(actor, module, action, target, diff) {
+    const now = new Date();
+    const formattedTime = now.toLocaleString('en-IN', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+    });
+    appState.logs.unshift({
+        id: 'log-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        timestamp: formattedTime,
+        actor,
+        module,
+        action,
+        target,
+        diff
+    });
+    saveState();
+}
+
+function resetAllData() {
+    appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    logAudit("Admin", "System", "RESET", "Database", "Restored all student, timetable, marks & attendance records to defaults");
+    showToast("All records reset to default state");
+    if (currentWorkspaceMode !== 'student') renderAdminTab();
+}
+
+function exportDataJSON() {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+    const dlAnchor = document.createElement('a');
+    dlAnchor.setAttribute("href", dataStr);
+    dlAnchor.setAttribute("download", `iCloudEMS_${appState.profile.id}_backup.json`);
+    document.body.appendChild(dlAnchor);
+    dlAnchor.click();
+    dlAnchor.remove();
+    logAudit("Admin", "System", "EXPORT", "JSON Backup", "Exported full portal database");
+}
+
+function exportLogsCSV() {
+    const headers = ["Timestamp", "Actor", "Module", "Action", "Target", "Details"];
+    const rows = appState.logs.map(l => [
+        `"${l.timestamp}"`, `"${l.actor}"`, `"${l.module}"`, `"${l.action}"`, `"${l.target}"`, `"${l.diff.replace(/"/g, '""')}"`
+    ].join(","));
+    const csv = "data:text/csv;charset=utf-8," + encodeURIComponent([headers.join(","), ...rows].join("\n"));
+    const link = document.createElement("a");
+    link.setAttribute("href", csv);
+    link.setAttribute("download", `iCloudEMS_Audit_Logs_${Date.now()}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+}
+
+// =========================================================================
+// 3. WORKSPACE MODE SWITCHER (ADMIN ONLY)
+// =========================================================================
+function setWorkspaceMode(mode) {
+    if (authSession.role !== 'admin') return;
+    currentWorkspaceMode = mode;
+    const studentPane = document.getElementById('student-pane');
+    const adminPane = document.getElementById('admin-pane');
+
+    ['student', 'split', 'admin'].forEach(m => {
+        const btn = document.getElementById(`mode-btn-${m}`);
+        if (!btn) return;
+        if (m === mode) {
+            btn.classList.add('bg-[#4A9CE8]', 'text-white', 'shadow-xs');
+            btn.classList.remove('text-slate-300');
+        } else {
+            btn.classList.remove('bg-[#4A9CE8]', 'text-white', 'shadow-xs');
+            btn.classList.add('text-slate-300');
+        }
+    });
+
+    if (mode === 'student') {
+        studentPane.classList.remove('hidden');
+        adminPane.classList.add('hidden');
+    } else if (mode === 'admin') {
+        studentPane.classList.add('hidden');
+        adminPane.classList.remove('hidden');
+        renderAdminTab();
+    } else if (mode === 'split') {
+        studentPane.classList.remove('hidden');
+        adminPane.classList.remove('hidden');
+        renderAdminTab();
+    }
+}
+
+// =========================================================================
+// 4. STUDENT APP NAVIGATION & RENDERERS
+// =========================================================================
+function navigateTo(viewName) {
+    currentStudentView = viewName;
+    ['home', 'performance', 'timetable', 'attendance'].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (v === viewName) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+    });
+
+    const homeIcon = document.getElementById('nav-home-icon');
+    const homeDot = document.getElementById('nav-home-dot');
+    const homeText = document.getElementById('nav-home-text');
+    if (viewName === 'home') {
+        homeIcon.classList.replace('text-slate-400', 'text-[#4A90E2]');
+        homeText.classList.replace('text-slate-400', 'text-[#4A90E2]');
+        homeDot.classList.remove('opacity-0');
+    } else {
+        homeIcon.classList.replace('text-[#4A90E2]', 'text-slate-400');
+        homeText.classList.replace('text-[#4A90E2]', 'text-slate-400');
+        homeDot.classList.add('opacity-0');
+    }
+
+    syncAllViews();
+}
+
+function toggleDrawer(open) {
+    const drawer = document.getElementById('side-drawer');
+    const backdrop = document.getElementById('drawer-backdrop');
+    if (open) {
+        drawer.classList.remove('-translate-x-full');
+        backdrop.classList.remove('opacity-0', 'pointer-events-none');
+    } else {
+        drawer.classList.add('-translate-x-full');
+        backdrop.classList.add('opacity-0', 'pointer-events-none');
+    }
+}
+
+function toggleBannerDetails() {
+    document.getElementById('banner-extra').classList.toggle('hidden');
+}
+
+function toggleQuickServices() {
+    document.getElementById('extra-quick-services').classList.toggle('hidden');
+    document.getElementById('chevron-icon').classList.toggle('rotate-180');
+}
+
+function calcOverallAttendance() {
+    let attended = 0, total = 0;
+    appState.attendanceSubjects.forEach(s => {
+        attended += Number(s.attended);
+        total += Number(s.total);
+    });
+    const pct = total > 0 ? ((attended / total) * 100).toFixed(1) : "0.0";
+    return { attended, total, absent: Math.max(0, total - attended), pct };
+}
+
+function syncAllViews() {
+    const p = appState.profile;
+    // Update profile bindings across Student App
+    document.getElementById('home-greeting-text').textContent = p.greeting;
+    document.getElementById('home-first-name').textContent = p.firstName;
+    document.getElementById('home-tagline').innerHTML = `<span>${p.tagline}</span><span class="text-[#3B82F6]">💙</span>`;
+    document.getElementById('banner-extra').textContent = `ID: ${p.id} • ${p.className}`;
+    document.getElementById('drawer-student-name').innerHTML = p.name.replace(' ', '<br>');
+    document.getElementById('drawer-student-id').textContent = p.id;
+    document.querySelectorAll('.student-id-text').forEach(el => el.textContent = p.id);
+    document.querySelectorAll('.app-version-text').forEach(el => el.textContent = p.version);
+    const loginVerPill = document.getElementById('login-ver-pill');
+    if (loginVerPill) loginVerPill.textContent = `v${p.version}`;
+
+    // Badges on Home cards
+    const attStats = calcOverallAttendance();
+    document.getElementById('home-att-badge').textContent = `${attStats.pct}%`;
+    const dueFees = appState.fees.filter(f => f.status === 'Due');
+    const feeBadge = document.getElementById('home-fee-badge');
+    if (dueFees.length > 0) {
+        feeBadge.textContent = `${dueFees.length} Due`;
+        feeBadge.className = "inline-block mt-1 text-[9.5px] font-extrabold text-amber-800 bg-white/90 px-1.5 py-0.5 rounded-md relative z-10";
+    } else {
+        feeBadge.textContent = "All Paid";
+        feeBadge.className = "inline-block mt-1 text-[9.5px] font-extrabold text-emerald-800 bg-white/90 px-1.5 py-0.5 rounded-md relative z-10";
+    }
+    document.getElementById('home-notif-count').textContent = `${appState.notifications.length} Active`;
+    document.getElementById('header-log-pill').textContent = appState.logs.length;
+    const admLogBadge = document.getElementById('adm-log-badge');
+    if (admLogBadge) admLogBadge.textContent = appState.logs.length;
+
+    renderPerformanceView();
+    renderTimetable();
+    renderAttendanceView();
+}
+
+// =========================================================================
+// 5. PERFORMANCE / REPORT CARD VIEW LOGIC (SCREENSHOTS 5, 6, 7)
+// =========================================================================
+function togglePerfFilterCard() {
+    perfFilterExpanded = !perfFilterExpanded;
+    const fullFilters = document.getElementById('perf-full-filters');
+    const chevron = document.getElementById('perf-filter-chevron');
+    if (perfFilterExpanded) {
+        fullFilters.classList.remove('hidden');
+        chevron.classList.remove('rotate-180');
+    } else {
+        fullFilters.classList.add('hidden');
+        chevron.classList.add('rotate-180');
+    }
+}
+
+function addExamFilterPill(val) {
+    if (!val) return;
+    if (!appState.selectedExams.includes(val)) {
+        appState.selectedExams.push(val);
+        saveState();
+    }
+    document.getElementById('perf-exam-select').value = "";
+}
+
+function removeExamFilterPill(val) {
+    appState.selectedExams = appState.selectedExams.filter(x => x !== val);
+    saveState();
+}
+
+function searchPerformanceResults() {
+    renderPerformanceView();
+    showToast("Report Card filtered & updated");
+}
+
+function togglePerfSubject(id) {
+    const subj = appState.performance.find(s => s.id === id);
+    if (subj) {
+        subj.expanded = !subj.expanded;
+        saveState();
+    }
+}
+
+function toggleAllPerfAccordions() {
+    const anyCollapsed = appState.performance.some(s => !s.expanded);
+    appState.performance.forEach(s => s.expanded = anyCollapsed);
+    saveState();
+}
+
+function renderPerformanceView() {
+    // Render exam pills
+    const pillsContainer = document.getElementById('perf-exam-pills');
+    if (pillsContainer) {
+        pillsContainer.innerHTML = appState.selectedExams.map(exam => `
+            <span class="inline-flex items-center space-x-1.5 bg-[#EDF2F7] text-[#4A9CE8] px-3 py-1 rounded-full text-[11.5px] font-semibold">
+                <span>${exam}</span>
+                <button onclick="removeExamFilterPill('${exam}')" class="w-4 h-4 rounded-full bg-slate-500 text-white text-[10px] flex items-center justify-center hover:bg-slate-700">×</button>
+            </span>
+        `).join('');
+    }
+
+    // Filter subjects by selected exam tags if any selected
+    const filteredSubjects = appState.selectedExams.length > 0
+        ? appState.performance.filter(s => appState.selectedExams.includes(s.examType))
+        : appState.performance;
+
+    const listContainer = document.getElementById('perf-subjects-list');
+    if (!listContainer) return;
+
+    if (filteredSubjects.length === 0) {
+        listContainer.innerHTML = `
+            <div class="bg-white rounded-2xl p-6 text-center shadow-sm border border-slate-100">
+                <p class="text-[14px] font-bold text-slate-800">No Exam Records Found</p>
+                <p class="text-[12px] text-slate-500 mt-1">Select an Exam Name above or add marks in the Admin Panel.</p>
+            </div>
+        `;
+        return;
+    }
+
+    listContainer.innerHTML = filteredSubjects.map((s, idx) => {
+        const isPending = s.status.toLowerCase().includes('pending');
+        const isFail = s.status.toLowerCase().includes('fail');
+        const statusColor = isPending ? 'text-[#C2621A]' : (isFail ? 'text-rose-600' : 'text-emerald-600');
+
+        if (!s.expanded) {
+            return `
+                <div onclick="togglePerfSubject('${s.id}')" class="bg-white rounded-[20px] px-4 py-4 shadow-sm border border-slate-100 flex items-center justify-between cursor-pointer active:scale-[0.99] transition-transform">
+                    <span class="text-[14px] font-bold text-slate-900 pr-2">${idx + 1}. ${s.name}</span>
+                    <svg class="w-5 h-5 text-slate-700 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </div>
+            `;
+        }
+
+        // Expanded Card matching Screenshot 6 in exact detail
+        return `
+            <div class="bg-white rounded-[22px] p-4 shadow-sm border border-slate-100 space-y-3.5">
+                <button onclick="togglePerfSubject('${s.id}')" class="w-full flex items-center justify-between text-left pb-2 border-b border-slate-100">
+                    <span class="text-[14.5px] font-bold text-slate-900 pr-2">${idx + 1}. ${s.name}</span>
+                    <svg class="w-5 h-5 text-slate-800 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/>
+                    </svg>
+                </button>
+
+                <!-- Subject Code Row -->
+                <div class="flex items-center space-x-2.5">
+                    <span class="text-[13px] font-medium text-slate-600">Subject Code:</span>
+                    <span class="px-3.5 py-1 rounded-xl bg-[#E1F3FA] text-[#1D70B8] font-extrabold text-[13px] border-l-4 border-[#4A9CE8]">
+                        ${s.code}
+                    </span>
+                </div>
+
+                <!-- Exam Score Box with Blue Left Accent Border -->
+                <div class="bg-[#FAFBFD] rounded-2xl p-4 border border-slate-100 border-l-[4px] border-l-[#4A9CE8] space-y-2.5">
+                    <h4 class="text-[14px] font-bold text-slate-900">${s.examType}</h4>
+                    <div class="flex items-center justify-between text-[13px] pt-1">
+                        <span class="text-slate-600 font-medium">${s.examLabel}</span>
+                        <span class="font-extrabold text-slate-900 text-[14px]">${Number(s.marksObtained).toFixed(2)}/${Number(s.maxMarks).toFixed(2)}</span>
+                    </div>
+                </div>
+
+                <!-- Result Status Card with Blue Left Accent Border -->
+                <div class="bg-[#FAFBFD] rounded-2xl p-4 border border-slate-100 border-l-[4px] border-l-[#4A9CE8] space-y-1.5">
+                    <h4 class="text-[13.5px] font-bold text-slate-900">Result Status</h4>
+                    <p class="text-[15.5px] font-extrabold ${statusColor} pt-0.5">${s.status}</p>
+                    <p class="text-[12.5px] ${statusColor} font-medium leading-snug">${s.statusNote}</p>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// =========================================================================
+// 6. TIMETABLE VIEW LOGIC
+// =========================================================================
+function renderTimetable() {
+    const dayObj = appState.timetable[selectedDayIdx] || appState.timetable[1];
+    document.getElementById('tt-day-subtitle').textContent = `${dayObj.full}'s Timetable`;
+    document.getElementById('tt-schedule-heading').textContent = `${dayObj.full} Schedule`;
+    document.getElementById('tt-period-count').textContent = `${dayObj.periods.length} Periods`;
+
+    const daysRow = document.getElementById('tt-days-row');
+    daysRow.innerHTML = appState.timetable.map((d, idx) => {
+        const isActive = idx === selectedDayIdx;
+        if (isActive) {
+            return `
+                <button onclick="selectedDayIdx=${idx}; renderTimetable()" class="bg-white rounded-2xl py-2 px-1 flex flex-col items-center shadow-sm transition-transform scale-[1.02]">
+                    <span class="text-[10px] font-bold text-[#4793E8]">${d.short}</span>
+                    <span class="w-7 h-7 mt-1.5 rounded-lg bg-[#4793E8] text-white text-[12px] font-bold flex items-center justify-center shadow-xs">${d.date}</span>
+                </button>
+            `;
+        }
+        return `
+            <button onclick="selectedDayIdx=${idx}; renderTimetable()" class="bg-white/95 rounded-2xl py-2 px-1 flex flex-col items-center hover:bg-white transition-colors">
+                <span class="text-[10px] font-semibold text-slate-500">${d.short}</span>
+                <span class="w-7 h-7 mt-1.5 text-slate-900 text-[12px] font-bold flex items-center justify-center">${d.date}</span>
+            </button>
+        `;
+    }).join('');
+
+    const periodsContainer = document.getElementById('tt-periods-list');
+    if (dayObj.periods.length === 0) {
+        periodsContainer.innerHTML = `
+            <div class="bg-white rounded-2xl p-8 text-center shadow-sm border border-slate-100">
+                <p class="text-[14px] font-bold text-slate-800">No Scheduled Lectures</p>
+                <p class="text-[12px] text-slate-500 mt-1">Holiday / Self-Study Day</p>
+            </div>
+        `;
+        return;
+    }
+
+    periodsContainer.innerHTML = dayObj.periods.map(p => {
+        const isPending = p.status === 'Pending';
+        const isAbsent = p.status === 'Absent';
+        const borderColor = isPending ? 'border-l-[#F59E0B]' : (isAbsent ? 'border-l-rose-500' : 'border-l-[#4793E8]');
+        const facultyChips = (p.faculty || []).map((name, i) => {
+            const chipStyle = i % 2 === 1
+                ? 'bg-[#F3E8FF] text-[#7E22CE] border-[#E9D5FF]'
+                : 'bg-[#EBF4FF] text-[#3B82F6] border-[#D1E5FF]';
+            return `
+                <span class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full border text-[11.5px] font-semibold ${chipStyle}">
+                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                    <span>${name}</span>
+                </span>
+            `;
+        }).join('');
+
+        return `
+            <div class="bg-white rounded-[20px] p-4 shadow-sm border border-slate-100 border-l-[5px] ${borderColor} space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <span class="inline-flex items-center space-x-1.5 bg-[#EBF4FF] text-[#4793E8] px-3 py-1 rounded-full text-[11.5px] font-bold">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+                        <span>${p.time}</span>
+                    </span>
+                    <div class="flex items-center space-x-1.5">
+                        <span class="inline-flex items-center space-x-1 bg-[#EBF4FF] text-[#4793E8] px-3 py-1 rounded-full text-[11.5px] font-bold">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><circle cx="12" cy="11" r="3"/></svg>
+                            <span>${p.room}</span>
+                        </span>
+                        ${isPending ? `
+                            <span class="inline-flex items-center space-x-1 bg-[#FEF3C7] text-[#D97706] px-2.5 py-1 rounded-full text-[11px] font-bold">
+                                <span>Pending</span>
+                            </span>
+                        ` : (isAbsent ? `
+                            <span class="inline-flex items-center space-x-1 bg-rose-100 text-rose-700 px-2.5 py-1 rounded-full text-[11px] font-bold">
+                                <span>Absent</span>
+                            </span>
+                        ` : '')}
+                    </div>
+                </div>
+                <p class="text-[12.5px] font-bold text-slate-900 leading-snug">${p.title}</p>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <div class="flex flex-wrap gap-1.5">${facultyChips}</div>
+                    <span class="text-[10px] font-mono text-slate-400">${p.qrToken}</span>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function shiftWeek(dir) {
+    showToast(dir < 0 ? 'Loaded Previous Week (Nov 23 - Nov 29)' : 'Loaded Next Week (Dec 7 - Dec 13)');
+}
+
+// =========================================================================
+// 7. ATTENDANCE VIEW & QR SCANNER LOGIC
+// =========================================================================
+function switchAttendanceTab(tab) {
+    ['daywise', 'overall', 'subject'].forEach(t => {
+        const btn = document.getElementById(`att-tab-${t}`);
+        const panel = document.getElementById(`att-panel-${t}`);
+        if (t === tab) {
+            btn.classList.replace('border-transparent', 'border-[#4793E8]');
+            panel.classList.remove('hidden');
+        } else {
+            btn.classList.replace('border-[#4793E8]', 'border-transparent');
+            panel.classList.add('hidden');
+        }
+    });
+}
+
+function searchDayWiseAttendance() {
+    const dateVal = document.getElementById('att-date').value || '01 Dec 2026';
+    document.getElementById('res-date-label').textContent = dateVal;
+    const resultsCard = document.getElementById('daywise-results');
+    resultsCard.classList.remove('hidden');
+    renderAttendanceView();
+    showToast(`Fetched attendance records for ${dateVal}`);
+}
+
+function renderAttendanceView() {
+    // Day wise logs synced with Tuesday timetable
+    const tuePeriods = appState.timetable[1]?.periods || [];
+    const presentCount = tuePeriods.filter(p => p.status === 'Present').length;
+    const resBadge = document.getElementById('res-summary-badge');
+    if (resBadge) resBadge.textContent = `${presentCount}/${tuePeriods.length} Marked`;
+
+    const logsList = document.getElementById('daywise-logs-list');
+    if (logsList) {
+        logsList.innerHTML = tuePeriods.map(p => {
+            const badgeClass = p.status === 'Present'
+                ? 'bg-emerald-100 text-emerald-700'
+                : (p.status === 'Absent' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700');
+            return `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
+                    <div class="pr-2">
+                        <p class="font-bold text-slate-800">${p.time}</p>
+                        <p class="text-slate-600 text-[11px] line-clamp-1">${p.title}</p>
+                        <p class="text-slate-400 text-[10.5px]">${p.faculty.join(', ')} • ${p.room}</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full font-bold text-[11px] flex-shrink-0 ${badgeClass}">${p.status}</span>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // Overall summary
+    const stats = calcOverallAttendance();
+    const dashOffset = 264 - (264 * (Number(stats.pct) / 100));
+    const overallCard = document.getElementById('overall-att-card');
+    if (overallCard) {
+        overallCard.innerHTML = `
+            <h2 class="text-[14.5px] font-bold text-slate-900 mb-3">Overall Semester Attendance</h2>
+            <div class="relative w-32 h-32 mx-auto flex items-center justify-center">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="42" stroke="#E2E8F0" stroke-width="10" fill="none"/>
+                    <circle cx="50" cy="50" r="42" stroke="#4793E8" stroke-width="10" fill="none" stroke-dasharray="264" stroke-dashoffset="${dashOffset}" stroke-linecap="round"/>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span class="text-[22px] font-extrabold text-slate-900">${stats.pct}%</span>
+                    <span class="text-[10px] font-semibold ${Number(stats.pct) >= 75 ? 'text-emerald-600' : 'text-rose-600'}">${Number(stats.pct) >= 75 ? 'Eligible (≥75%)' : 'Shortage (<75%)'}</span>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-100">
+                <div><p class="text-[11px] text-slate-500">Total</p><p class="text-[15px] font-bold text-slate-900">${stats.total}</p></div>
+                <div><p class="text-[11px] text-slate-500">Attended</p><p class="text-[15px] font-bold text-emerald-600">${stats.attended}</p></div>
+                <div><p class="text-[11px] text-slate-500">Absent</p><p class="text-[15px] font-bold text-rose-500">${stats.absent}</p></div>
+            </div>
+        `;
+    }
+
+    // Subject-wise list
+    const subjList = document.getElementById('subject-att-list');
+    if (subjList) {
+        subjList.innerHTML = appState.attendanceSubjects.map(s => {
+            const pct = s.total > 0 ? ((s.attended / s.total) * 100).toFixed(1) : "0.0";
+            const barColor = Number(pct) >= 75 ? 'bg-emerald-500' : 'bg-rose-500';
+            const textColor = Number(pct) >= 75 ? 'text-emerald-600' : 'text-rose-600';
+            return `
+                <div class="bg-white rounded-[20px] p-4 shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-[10.5px] font-bold text-[#4793E8] bg-blue-50 px-2 py-0.5 rounded-md">${s.code}</span>
+                            <h3 class="text-[13.5px] font-bold text-slate-900 mt-1">${s.name}</h3>
+                            <p class="text-[11px] text-slate-500">Faculty: ${s.faculty}</p>
+                        </div>
+                        <span class="text-[15px] font-extrabold ${textColor}">${pct}%</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full mt-2.5 overflow-hidden">
+                        <div class="h-full ${barColor} rounded-full" style="width: ${Math.min(100, pct)}%"></div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1.5">Present: ${s.attended} / ${s.total} Lectures</p>
+                </div>
+            `;
+        }).join('');
+    }
+}
+
+function openQRModal() {
+    const select = document.getElementById('qr-period-select');
+    const allPeriods = [];
+    appState.timetable.forEach(d => {
+        d.periods.forEach(p => {
+            allPeriods.push({ day: d.short, ...p });
+        });
+    });
+    select.innerHTML = allPeriods.map(p =>
+        `<option value="${p.qrToken}">${p.day} ${p.time} — ${p.qrToken} (${p.status})</option>`
+    ).join('');
+    document.getElementById('qr-code-input').value = '';
+    document.getElementById('qr-modal').classList.remove('hidden');
+}
+
+function closeQRModal() {
+    document.getElementById('qr-modal').classList.add('hidden');
+}
+
+function executeQRScan() {
+    const manualToken = document.getElementById('qr-code-input').value.trim();
+    const selectedToken = document.getElementById('qr-period-select').value;
+    const token = manualToken || selectedToken;
+
+    let matchedPeriod = null;
+    appState.timetable.forEach(day => {
+        day.periods.forEach(p => {
+            if (p.qrToken.toLowerCase() === token.toLowerCase()) {
+                p.status = 'Present';
+                matchedPeriod = { day: day.full, ...p };
+            }
+        });
+    });
+
+    if (matchedPeriod) {
+        // Also increment attendance subject count if matching
+        if (appState.attendanceSubjects.length > 0) {
+            appState.attendanceSubjects[0].attended += 1;
+            appState.attendanceSubjects[0].total += 1;
+        }
+        logAudit(`Student (${appState.profile.id})`, "Attendance", "QR_SCAN", matchedPeriod.qrToken, `Marked Present for ${matchedPeriod.day} (${matchedPeriod.time}) in ${matchedPeriod.room}`);
+        closeQRModal();
+        showToast(`✅ Marked Present for ${matchedPeriod.qrToken}!`);
+        if (currentWorkspaceMode !== 'student') renderAdminTab();
+    } else {
+        showToast(`❌ Invalid QR Token "${token}". Try selecting from dropdown.`);
+    }
+}
+
+// =========================================================================
+// 8. UNIVERSAL STUDENT MODULE MODAL (FEES, NOTIFICATIONS, GRIEVANCE, ETC.)
+// =========================================================================
+function openModuleModal(moduleName) {
+    const modal = document.getElementById('info-modal');
+    const title = document.getElementById('modal-title');
+    const sub = document.getElementById('modal-subtitle');
+    const body = document.getElementById('modal-body');
+
+    title.textContent = moduleName;
+    sub.textContent = `${appState.profile.name} • ID: ${appState.profile.id}`;
+
+    if (moduleName === 'My Account') {
+        const p = appState.profile;
+        body.innerHTML = `
+            <div class="bg-blue-50/70 p-3.5 rounded-2xl space-y-2">
+                <div class="flex justify-between"><span class="text-slate-500">Full Name</span><span class="font-bold text-slate-900">${p.name}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Admission ID</span><span class="font-bold text-slate-900">${p.id}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Class</span><span class="font-bold text-slate-900">${p.className}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Division</span><span class="font-bold text-slate-900">${p.division}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Email</span><span class="font-bold text-slate-900 text-[11px]">${p.email}</span></div>
+            </div>
+            <button onclick="closeInfoModal(); logoutUser();" class="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold text-[12.5px]">
+                Sign Out / Switch to Admin Login
+            </button>
+        `;
+    } else if (moduleName === 'Fees') {
+        body.innerHTML = appState.fees.map(f => `
+            <div class="p-3.5 rounded-2xl border ${f.status === 'Paid' ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50/70 border-amber-200'} flex items-center justify-between">
+                <div>
+                    <p class="font-bold text-slate-900 text-[12.5px]">${f.title}</p>
+                    <p class="text-[11px] text-slate-500">Due: ${f.dueDate} • Ref: ${f.receipt}</p>
+                    <p class="text-[15px] font-extrabold text-slate-900 mt-1">₹${Number(f.amount).toLocaleString('en-IN')}</p>
+                </div>
+                ${f.status === 'Paid'
+                    ? `<span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold">PAID</span>`
+                    : `<button onclick="payStudentFee('${f.id}')" class="px-3.5 py-2 rounded-xl bg-[#4A9CE8] text-white text-[11.5px] font-bold shadow-xs">Pay Now</button>`
+                }
+            </div>
+        `).join('');
+    } else if (moduleName === 'Notifications') {
+        body.innerHTML = appState.notifications.map(n => `
+            <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-100">
+                <div class="flex justify-between"><span class="text-[10px] font-extrabold text-[#4A9CE8]">${n.tag}</span><span class="text-[10px] text-slate-400">${n.time}</span></div>
+                <p class="font-bold text-slate-900 mt-1">${n.title}</p>
+                <p class="text-[11.5px] text-slate-600 mt-0.5">${n.message}</p>
+            </div>
+        `).join('');
+    } else if (moduleName === 'Holidays') {
+        body.innerHTML = appState.holidays.map(h => `
+            <div class="p-3 rounded-xl bg-sky-50 flex justify-between items-center">
+                <div><p class="font-bold text-slate-900">${h.name}</p><p class="text-[11px] text-slate-500">${h.type}</p></div>
+                <span class="font-bold text-[#4A9CE8]">${h.date}</span>
+            </div>
+        `).join('');
+    } else if (moduleName === 'Admit Card' || moduleName === 'Seating Plan') {
+        const a = appState.assessment;
+        body.innerHTML = `
+            <div class="p-4 rounded-2xl bg-sky-50 border border-sky-100 space-y-2">
+                <div class="flex justify-between"><span class="text-slate-500">Exam Center</span><span class="font-bold text-slate-900">${a.examCenter}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Allotted Seat</span><span class="font-bold text-[#4A9CE8]">${a.seatNumber}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Reporting Time</span><span class="font-bold text-slate-900">${a.reportingTime}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Hall Ticket Status</span><span class="font-bold text-emerald-600">${a.admitCardPublished ? 'Issued' : 'Hold'}</span></div>
+            </div>
+        `;
+    } else if (moduleName === 'Grievance' || moduleName === 'Request Center') {
+        body.innerHTML = `
+            <div class="space-y-2.5">
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                    <p class="text-[12px] font-bold text-slate-800">Submit New ${moduleName}</p>
+                    <input id="stu-req-subj" type="text" placeholder="Subject (e.g. MTE Result Verification)" class="w-full h-9 px-3 rounded-lg border border-slate-300 text-[12px]">
+                    <textarea id="stu-req-desc" rows="2" placeholder="Describe your request..." class="w-full p-2.5 rounded-lg border border-slate-300 text-[12px]"></textarea>
+                    <button onclick="submitStudentRequest('${moduleName}')" class="w-full py-2 rounded-xl bg-[#4A9CE8] text-white text-[12px] font-bold">Submit to Admin</button>
+                </div>
+                <p class="text-[11.5px] font-bold text-slate-600 pt-1">Recent Submissions:</p>
+                ${appState.requests.map(r => `
+                    <div class="p-3 rounded-xl border border-slate-100 bg-white">
+                        <div class="flex justify-between"><span class="font-bold text-slate-900 text-[12px]">${r.subject}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${r.status}</span></div>
+                        <p class="text-[11px] text-slate-500 mt-1">${r.detail}</p>
+                        ${r.reply ? `<p class="text-[11px] text-blue-700 font-semibold mt-1 bg-blue-50 px-2 py-1 rounded-md">Admin Reply: ${r.reply}</p>` : ''}
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    } else {
+        body.innerHTML = `
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                <p class="font-bold text-slate-900">${moduleName} Active</p>
+                <p class="text-[12px] text-slate-600">Synced with iCloudEMS ${appState.profile.version} for <strong>${appState.profile.name}</strong> (${appState.profile.id}).</p>
+            </div>
+        `;
+    }
+
+    modal.classList.remove('hidden');
+}
+
+function closeInfoModal() {
+    document.getElementById('info-modal').classList.add('hidden');
+}
+
+function payStudentFee(feeId) {
+    const fee = appState.fees.find(f => f.id === feeId);
+    if (!fee) return;
+    fee.status = 'Paid';
+    fee.receipt = 'EMS-2026-' + Math.floor(1000 + Math.random() * 9000);
+    logAudit(`Student (${appState.profile.id})`, "Fees", "UPDATE", fee.title, `Paid ₹${fee.amount} online (Receipt: ${fee.receipt})`);
+    openModuleModal('Fees');
+    showToast(`✅ Fee paid! Receipt ${fee.receipt}`);
+}
+
+function submitStudentRequest(type) {
+    const subj = document.getElementById('stu-req-subj').value.trim();
+    const desc = document.getElementById('stu-req-desc').value.trim();
+    if (!subj) return showToast("Please enter a subject");
+    appState.requests.unshift({
+        id: 'req-' + Date.now(),
+        type,
+        subject: subj,
+        detail: desc || "Submitted via Student Mobile App",
+        status: "Open",
+        reply: ""
+    });
+    logAudit(`Student (${appState.profile.id})`, "Requests", "CREATE", `${type}: ${subj}`, desc || "New request submitted");
+    openModuleModal(type);
+    showToast("Submitted to Admin Panel!");
+}
+
+// =========================================================================
+// 9. ADMIN CONTROL PANEL RENDERERS & CRUD HANDLERS
+// =========================================================================
+function switchAdminTab(tab) {
+    currentAdminTab = tab;
+    document.querySelectorAll('.adm-nav-btn').forEach(btn => {
+        btn.classList.remove('bg-[#4A9CE8]', 'text-white', 'shadow-2xs');
+        btn.classList.add('text-slate-600');
+    });
+    const activeBtn = document.getElementById(`adm-tab-${tab}`);
+    if (activeBtn) {
+        activeBtn.classList.add('bg-[#4A9CE8]', 'text-white', 'shadow-2xs');
+        activeBtn.classList.remove('text-slate-600');
+    }
+    renderAdminTab();
+}
+
+function renderAdminTab() {
+    const area = document.getElementById('admin-content-area');
+    if (!area) return;
+
+    // 1. OVERVIEW TAB
+    if (currentAdminTab === 'overview') {
+        const stats = calcOverallAttendance();
+        const pendingMarks = appState.performance.filter(s => s.status.toLowerCase().includes('pending')).length;
+        const dueFees = appState.fees.filter(f => f.status === 'Due').reduce((acc, f) => acc + Number(f.amount), 0);
+
+        area.innerHTML = `
+            <div class="space-y-5">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+                        <p class="text-[11px] font-bold text-slate-400 uppercase">Student ID</p>
+                        <p class="text-[20px] font-extrabold text-slate-900 mt-1">${appState.profile.id}</p>
+                        <p class="text-[11px] text-[#4A9CE8] font-semibold mt-0.5">${appState.profile.name}</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+                        <p class="text-[11px] font-bold text-slate-400 uppercase">Overall Attendance</p>
+                        <p class="text-[20px] font-extrabold text-emerald-600 mt-1">${stats.pct}%</p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">${stats.attended} / ${stats.total} Lectures</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+                        <p class="text-[11px] font-bold text-slate-400 uppercase">Pending Results</p>
+                        <p class="text-[20px] font-extrabold text-amber-600 mt-1">${pendingMarks} Subjects</p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Out of ${appState.performance.length} Subjects</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+                        <p class="text-[11px] font-bold text-slate-400 uppercase">Audit Log Events</p>
+                        <p class="text-[20px] font-extrabold text-slate-900 mt-1">${appState.logs.length}</p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Pending Dues: ₹${dueFees.toLocaleString('en-IN')}</p>
+                    </div>
+                </div>
+
+                <!-- One-Click Admin Automation Triggers -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
+                    <h3 class="text-[14px] font-extrabold text-slate-900">Quick Admin Actions (Live Sync to Student App)</h3>
+                    <div class="flex flex-wrap gap-2.5">
+                        <button onclick="adminPublishAllResults()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-bold shadow-xs">
+                            ✅ Publish All Pending MTE Results
+                        </button>
+                        <button onclick="adminMarkAllTuesdayPresent()" class="px-4 py-2.5 rounded-xl bg-[#4A9CE8] hover:bg-blue-600 text-white text-[12px] font-bold shadow-xs">
+                            📅 Mark All Tuesday Periods Present
+                        </button>
+                        <button onclick="switchAdminTab('logs')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-[12px] font-bold shadow-xs">
+                            📜 Inspect Full Audit Trail (${appState.logs.length})
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Recent Audit Logs Preview -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-[14px] font-extrabold text-slate-900">Recent Activity Logs</h3>
+                        <button onclick="switchAdminTab('logs')" class="text-[12px] font-bold text-[#4A9CE8] hover:underline">View All →</button>
+                    </div>
+                    <div class="space-y-2">
+                        ${appState.logs.slice(0, 5).map(l => `
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                                <div>
+                                    <span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 font-bold text-[10px] mr-1.5">${l.module}</span>
+                                    <span class="font-bold text-slate-900">${l.target}</span>
+                                    <p class="text-slate-600 text-[11.5px] mt-0.5">${l.diff}</p>
+                                </div>
+                                <div class="text-right text-[10.5px] text-slate-400">
+                                    <p class="font-semibold text-slate-600">${l.actor}</p>
+                                    <p>${l.timestamp}</p>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // 2. PROFILE EDITOR TAB
+    else if (currentAdminTab === 'profile') {
+        const p = appState.profile;
+        area.innerHTML = `
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs max-w-2xl space-y-4">
+                <h3 class="text-[15px] font-extrabold text-slate-900 border-b border-slate-100 pb-2.5">Edit Student Identity & App Banner</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-[12.5px]">
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Full Student Name</label>
+                        <input id="adm-prof-name" type="text" value="${p.name}" class="w-full h-10 px-3 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Home Greeting First Name</label>
+                        <input id="adm-prof-first" type="text" value="${p.firstName}" class="w-full h-10 px-3 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Enrollment / Roll ID</label>
+                        <input id="adm-prof-id" type="text" value="${p.id}" class="w-full h-10 px-3 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">App Version Tag</label>
+                        <input id="adm-prof-ver" type="text" value="${p.version}" class="w-full h-10 px-3 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Program / Class</label>
+                        <input id="adm-prof-class" type="text" value="${p.className}" class="w-full h-10 px-3 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Division / Section</label>
+                        <input id="adm-prof-div" type="text" value="${p.division}" class="w-full h-10 px-3 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Home Greeting Text</label>
+                        <input id="adm-prof-greet" type="text" value="${p.greeting}" class="w-full h-10 px-3 rounded-xl border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Motivational Tagline</label>
+                        <input id="adm-prof-tag" type="text" value="${p.tagline}" class="w-full h-10 px-3 rounded-xl border border-slate-300">
+                    </div>
+                </div>
+                <button onclick="saveAdminProfile()" class="px-5 py-2.5 rounded-xl bg-[#4A9CE8] hover:bg-blue-600 text-white font-bold text-[13px] shadow-xs">
+                    Save & Sync Profile
+                </button>
+            </div>
+        `;
+    }
+
+    // 3. PERFORMANCE & REPORT CARD EDITOR TAB
+    else if (currentAdminTab === 'performance') {
+        area.innerHTML = `
+            <div class="space-y-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-[15px] font-extrabold text-slate-900">Performance & Report Card Subjects</h3>
+                        <p class="text-[11.5px] text-slate-500">Edit marks, exam types, or toggle Result Status (Pending ↔ Published / Pass) in real time.</p>
+                    </div>
+                    <button onclick="adminAddSubject()" class="px-4 py-2 rounded-xl bg-[#4A9CE8] text-white text-[12px] font-bold shadow-xs">
+                        + Add Subject Result
+                    </button>
+                </div>
+
+                <div class="space-y-3">
+                    ${appState.performance.map((s, idx) => `
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                                <span class="text-[12px] font-extrabold text-[#4A9CE8]">Subject #${idx + 1} (${s.code})</span>
+                                <button onclick="adminDeleteSubject('${s.id}')" class="text-[11px] font-bold text-rose-600 hover:underline">Delete</button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[12px]">
+                                <div class="sm:col-span-2">
+                                    <label class="font-semibold text-slate-600 block mb-1">Subject Name</label>
+                                    <input id="perf-name-${s.id}" type="text" value="${s.name}" class="w-full h-9 px-3 rounded-lg border border-slate-300 font-semibold">
+                                </div>
+                                <div>
+                                    <label class="font-semibold text-slate-600 block mb-1">Subject Code</label>
+                                    <input id="perf-code-${s.id}" type="text" value="${s.code}" class="w-full h-9 px-3 rounded-lg border border-slate-300 font-mono">
+                                </div>
+                                <div>
+                                    <label class="font-semibold text-slate-600 block mb-1">Exam Category</label>
+                                    <select id="perf-exam-${s.id}" class="w-full h-9 px-2.5 rounded-lg border border-slate-300">
+                                        <option value="Mid Term Examination(MTE)" ${s.examType === 'Mid Term Examination(MTE)' ? 'selected' : ''}>Mid Term Examination(MTE)</option>
+                                        <option value="End Term Examination(ETE)" ${s.examType === 'End Term Examination(ETE)' ? 'selected' : ''}>End Term Examination(ETE)</option>
+                                        <option value="Internal Assessment(IA)" ${s.examType === 'Internal Assessment(IA)' ? 'selected' : ''}>Internal Assessment(IA)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="font-semibold text-slate-600 block mb-1">Marks Obtained</label>
+                                    <input id="perf-obt-${s.id}" type="number" step="0.5" value="${s.marksObtained}" class="w-full h-9 px-3 rounded-lg border border-slate-300 font-bold">
+                                </div>
+                                <div>
+                                    <label class="font-semibold text-slate-600 block mb-1">Max Marks</label>
+                                    <input id="perf-max-${s.id}" type="number" step="0.5" value="${s.maxMarks}" class="w-full h-9 px-3 rounded-lg border border-slate-300">
+                                </div>
+                                <div>
+                                    <label class="font-semibold text-slate-600 block mb-1">Result Status</label>
+                                    <select id="perf-stat-${s.id}" class="w-full h-9 px-2.5 rounded-lg border border-slate-300 font-bold">
+                                        <option value="Pending" ${s.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                                        <option value="Published / Pass" ${s.status === 'Published / Pass' ? 'selected' : ''}>Published / Pass</option>
+                                        <option value="Fail / Re-Appear" ${s.status === 'Fail / Re-Appear' ? 'selected' : ''}>Fail / Re-Appear</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="font-semibold text-slate-600 block mb-1">Result Status Note</label>
+                                    <input id="perf-note-${s.id}" type="text" value="${s.statusNote}" class="w-full h-9 px-3 rounded-lg border border-slate-300">
+                                </div>
+                            </div>
+                            <div class="flex justify-end">
+                                <button onclick="adminSaveSubject('${s.id}')" class="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-[#4A9CE8] text-white text-[11.5px] font-bold transition-colors">
+                                    Update Subject & Log
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    // 4. TIMETABLE & QR EDITOR TAB
+    else if (currentAdminTab === 'timetable') {
+        const dayObj = appState.timetable[selectedDayIdx];
+        area.innerHTML = `
+            <div class="space-y-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        ${appState.timetable.map((d, idx) => `
+                            <button onclick="selectedDayIdx=${idx}; renderTimetable(); renderAdminTab();" class="px-3 py-1.5 rounded-xl text-[12px] font-bold ${idx === selectedDayIdx ? 'bg-[#4A9CE8] text-white' : 'bg-slate-100 text-slate-700'}">
+                                ${d.short} (${d.date})
+                            </button>
+                        `).join('')}
+                    </div>
+                    <button onclick="adminAddPeriod()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-[12px] font-bold">
+                        + Add Period to ${dayObj.short}
+                    </button>
+                </div>
+
+                <div class="space-y-3">
+                    ${dayObj.periods.length === 0 ? `<p class="text-center text-slate-500 py-8 text-[13px]">No periods scheduled on ${dayObj.full}. Click "+ Add Period" above.</p>` : ''}
+                    ${dayObj.periods.map(p => `
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 space-y-2.5 text-[12px]">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-[#4A9CE8]">Period ID: ${p.id}</span>
+                                <button onclick="adminDeletePeriod('${p.id}')" class="text-rose-600 font-bold text-[11px] hover:underline">Remove Period</button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <div>
+                                    <label class="font-semibold text-slate-600 block mb-1">Time Slot</label>
+                                    <input id="tt-time-${p.id}" type="text" value="${p.time}" class="w-full h-9 px-3 rounded-lg border border-slate-300">
+                                </div>
+                                <div>
+                                    <label class="font-semibold text-slate-600 block mb-1">Room / Lab</label>
+                                    <input id="tt-room-${p.id}" type="text" value="${p.room}" class="w-full h-9 px-3 rounded-lg border border-slate-300">
+                                </div>
+                                <div>
+                                    <label class="font-semibold text-slate-600 block mb-1">Attendance Status</label>
+                                    <select id="tt-stat-${p.id}" class="w-full h-9 px-2.5 rounded-lg border border-slate-300 font-bold">
+                                        <option value="Pending" ${p.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                                        <option value="Present" ${p.status === 'Present' ? 'selected' : ''}>Present</option>
+                                        <option value="Absent" ${p.status === 'Absent' ? 'selected' : ''}>Absent</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="font-semibold text-slate-600 block mb-1">Course Title</label>
+                                    <input id="tt-title-${p.id}" type="text" value="${p.title}" class="w-full h-9 px-3 rounded-lg border border-slate-300">
+                                </div>
+                                <div>
+                                    <label class="font-semibold text-slate-600 block mb-1">QR Token</label>
+                                    <input id="tt-qr-${p.id}" type="text" value="${p.qrToken}" class="w-full h-9 px-3 rounded-lg border border-slate-300 font-mono">
+                                </div>
+                                <div class="sm:col-span-3">
+                                    <label class="font-semibold text-slate-600 block mb-1">Faculty (comma-separated)</label>
+                                    <input id="tt-fac-${p.id}" type="text" value="${p.faculty.join(', ')}" class="w-full h-9 px-3 rounded-lg border border-slate-300">
+                                </div>
+                            </div>
+                            <div class="flex justify-end">
+                                <button onclick="adminSavePeriod('${p.id}')" class="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-[#4A9CE8] text-white text-[11.5px] font-bold">
+                                    Save Period & Sync
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    // 5. ATTENDANCE RECORDS TAB
+    else if (currentAdminTab === 'attendance') {
+        const stats = calcOverallAttendance();
+        area.innerHTML = `
+            <div class="space-y-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-[15px] font-extrabold text-slate-900">Subject-Wise Attendance Counters</h3>
+                        <p class="text-[12px] text-slate-500">Current Calculated Overall Percentage: <strong class="text-emerald-600">${stats.pct}%</strong> (${stats.attended}/${stats.total})</p>
+                    </div>
+                </div>
+                <div class="space-y-3">
+                    ${appState.attendanceSubjects.map(s => `
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-[12px]">
+                            <div class="min-w-[200px]">
+                                <span class="text-[10.5px] font-bold text-[#4A9CE8] bg-blue-50 px-2 py-0.5 rounded">${s.code}</span>
+                                <p class="font-bold text-slate-900 mt-1">${s.name}</p>
+                                <p class="text-slate-500 text-[11px]">${s.faculty}</p>
+                            </div>
+                            <div class="flex items-center space-x-2.5">
+                                <div>
+                                    <label class="block text-[10.5px] font-bold text-slate-500">Attended</label>
+                                    <input id="att-ed-att-${s.id}" type="number" value="${s.attended}" class="w-20 h-9 px-2.5 rounded-lg border border-slate-300 font-bold">
+                                </div>
+                                <div>
+                                    <label class="block text-[10.5px] font-bold text-slate-500">Total</label>
+                                    <input id="att-ed-tot-${s.id}" type="number" value="${s.total}" class="w-20 h-9 px-2.5 rounded-lg border border-slate-300 font-bold">
+                                </div>
+                                <button onclick="adminSaveAttendanceSubject('${s.id}')" class="mt-4 px-3.5 py-2 rounded-xl bg-[#4A9CE8] text-white font-bold text-[11.5px]">
+                                    Update
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    // 6. CAMPUS, FEES, NOTIFICATIONS & ASSESSMENT TAB
+    else if (currentAdminTab === 'campus') {
+        const a = appState.assessment;
+        area.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-[12px]">
+                <!-- Post Notification -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                    <h3 class="text-[14px] font-extrabold text-slate-900">📢 Broadcast Campus Notification</h3>
+                    <input id="adm-not-title" type="text" placeholder="Notification Title" class="w-full h-9 px-3 rounded-lg border border-slate-300">
+                    <textarea id="adm-not-msg" rows="2" placeholder="Message body..." class="w-full p-2.5 rounded-lg border border-slate-300"></textarea>
+                    <button onclick="adminAddNotification()" class="px-4 py-2 rounded-xl bg-[#4A9CE8] text-white font-bold">Publish Notification</button>
+                    <div class="space-y-2 pt-2 border-t border-slate-100">
+                        ${appState.notifications.map(n => `
+                            <div class="p-2.5 rounded-xl bg-slate-50 flex justify-between items-start gap-2">
+                                <div><p class="font-bold text-slate-800">${n.title}</p><p class="text-[11px] text-slate-500">${n.message}</p></div>
+                                <button onclick="adminDeleteNotification('${n.id}')" class="text-rose-600 font-bold text-[11px]">✕</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- Assessment Hub & Admit Card -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                    <h3 class="text-[14px] font-extrabold text-slate-900">🪪 Admit Card & Seating Plan</h3>
+                    <div class="space-y-2">
+                        <div>
+                            <label class="font-semibold text-slate-600 block mb-1">Exam Center / Hall</label>
+                            <input id="adm-ass-center" type="text" value="${a.examCenter}" class="w-full h-9 px-3 rounded-lg border border-slate-300">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-slate-600 block mb-1">Seat Number</label>
+                            <input id="adm-ass-seat" type="text" value="${a.seatNumber}" class="w-full h-9 px-3 rounded-lg border border-slate-300">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-slate-600 block mb-1">Reporting Time</label>
+                            <input id="adm-ass-time" type="text" value="${a.reportingTime}" class="w-full h-9 px-3 rounded-lg border border-slate-300">
+                        </div>
+                    </div>
+                    <button onclick="adminSaveAssessment()" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold">Update Exam Seating</button>
+                </div>
+
+                <!-- Fee Challans -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                    <h3 class="text-[14px] font-extrabold text-slate-900">💳 Fee Ledger Management</h3>
+                    ${appState.fees.map(f => `
+                        <div class="p-3 rounded-xl bg-slate-50 flex items-center justify-between">
+                            <div>
+                                <p class="font-bold text-slate-900">${f.title}</p>
+                                <p class="text-[11px] text-slate-500">₹${f.amount} • Due: ${f.dueDate}</p>
+                            </div>
+                            <button onclick="adminToggleFeeStatus('${f.id}')" class="px-3 py-1.5 rounded-lg font-bold text-[11px] ${f.status === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                                ${f.status} (Toggle)
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <!-- Student Grievances / Requests -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                    <h3 class="text-[14px] font-extrabold text-slate-900">📩 Student Grievances & Requests</h3>
+                    ${appState.requests.map(r => `
+                        <div class="p-3 rounded-xl bg-slate-50 space-y-2">
+                            <div class="flex justify-between"><span class="font-bold text-slate-900">${r.subject}</span><span class="text-[10.5px] font-bold text-blue-700">${r.status}</span></div>
+                            <p class="text-[11px] text-slate-600">${r.detail}</p>
+                            <div class="flex gap-2">
+                                <input id="adm-req-rep-${r.id}" type="text" value="${r.reply}" placeholder="Admin response..." class="flex-1 h-8 px-2.5 rounded-lg border border-slate-300 text-[11px]">
+                                <button onclick="adminReplyRequest('${r.id}')" class="px-3 py-1 rounded-lg bg-[#4A9CE8] text-white font-bold text-[11px]">Resolve</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    // 7. AUDIT LOGS TAB
+    else if (currentAdminTab === 'logs') {
+        area.innerHTML = `
+            <div class="space-y-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-[15px] font-extrabold text-slate-900">System Audit Activity Log (${appState.logs.length})</h3>
+                        <p class="text-[11.5px] text-slate-500">Immutable record of all Admin updates and Student QR/Fee/Request actions.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input id="log-search-input" oninput="filterAuditLogs()" type="text" placeholder="Search logs..." class="h-9 px-3 rounded-xl border border-slate-300 text-[12px]">
+                        <button onclick="exportLogsCSV()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-[11.5px] font-bold">Export CSV</button>
+                        <button onclick="clearAuditLogs()" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-[11.5px] font-bold">Clear</button>
+                    </div>
+                </div>
+
+                <div id="audit-logs-table" class="space-y-2">
+                    ${renderLogRows(appState.logs)}
+                </div>
+            </div>
+        `;
+    }
+}
+
+function renderLogRows(logs) {
+    if (logs.length === 0) return `<p class="text-center text-slate-400 py-8 text-[13px]">No audit log entries recorded.</p>`;
+    return logs.map(l => {
+        const badgeColors = {
+            UPDATE: 'bg-blue-100 text-blue-800',
+            CREATE: 'bg-emerald-100 text-emerald-800',
+            DELETE: 'bg-rose-100 text-rose-800',
+            QR_SCAN: 'bg-purple-100 text-purple-800',
+            LOGIN: 'bg-sky-100 text-sky-800',
+            ADMIN_LOGIN: 'bg-amber-100 text-amber-900',
+            LOGIN_FAILED: 'bg-rose-600 text-white',
+            LOGOUT: 'bg-slate-200 text-slate-700',
+            RESET: 'bg-amber-100 text-amber-800'
+        };
+        const badge = badgeColors[l.action] || 'bg-slate-200 text-slate-800';
+        return `
+            <div class="bg-white p-3.5 rounded-xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                <div class="space-y-0.5">
+                    <div class="flex items-center space-x-2">
+                        <span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${badge}">${l.action}</span>
+                        <span class="font-bold text-slate-500 text-[11px]">[${l.module}]</span>
+                        <span class="font-extrabold text-slate-900">${l.target}</span>
+                    </div>
+                    <p class="text-slate-700 text-[12px] pt-0.5">${l.diff}</p>
+                </div>
+                <div class="text-right text-[11px] text-slate-400">
+                    <p class="font-bold text-slate-700">${l.actor}</p>
+                    <p>${l.timestamp}</p>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function filterAuditLogs() {
+    const q = (document.getElementById('log-search-input')?.value || '').toLowerCase();
+    const filtered = appState.logs.filter(l =>
+        l.module.toLowerCase().includes(q) ||
+        l.target.toLowerCase().includes(q) ||
+        l.diff.toLowerCase().includes(q) ||
+        l.actor.toLowerCase().includes(q)
+    );
+    document.getElementById('audit-logs-table').innerHTML = renderLogRows(filtered);
+}
+
+function clearAuditLogs() {
+    appState.logs = [];
+    logAudit("Admin", "System", "DELETE", "Audit Logs", "Cleared previous audit history");
+    renderAdminTab();
+}
+
+// =========================================================================
+// 10. ADMIN MUTATION ACTIONS (WITH BEFORE -> AFTER AUDIT DIFFS)
+// =========================================================================
+function saveAdminProfile() {
+    const oldName = appState.profile.name;
+    const oldId = appState.profile.id;
+    appState.profile.name = document.getElementById('adm-prof-name').value.trim();
+    appState.profile.firstName = document.getElementById('adm-prof-first').value.trim();
+    appState.profile.id = document.getElementById('adm-prof-id').value.trim();
+    appState.profile.version = document.getElementById('adm-prof-ver').value.trim();
+    appState.profile.className = document.getElementById('adm-prof-class').value.trim();
+    appState.profile.division = document.getElementById('adm-prof-div').value.trim();
+    appState.profile.greeting = document.getElementById('adm-prof-greet').value.trim();
+    appState.profile.tagline = document.getElementById('adm-prof-tag').value.trim();
+
+    logAudit("Admin", "Profile", "UPDATE", "Student Identity", `${oldName} (${oldId}) → ${appState.profile.name} (${appState.profile.id})`);
+    showToast("Profile updated & synced!");
+}
+
+function adminSaveSubject(id) {
+    const s = appState.performance.find(x => x.id === id);
+    if (!s) return;
+    const prevSummary = `${s.marksObtained}/${s.maxMarks} (${s.status})`;
+
+    s.name = document.getElementById(`perf-name-${id}`).value.trim();
+    s.code = document.getElementById(`perf-code-${id}`).value.trim();
+    s.examType = document.getElementById(`perf-exam-${id}`).value;
+    s.marksObtained = Number(document.getElementById(`perf-obt-${id}`).value).toFixed(2);
+    s.maxMarks = Number(document.getElementById(`perf-max-${id}`).value).toFixed(2);
+    s.status = document.getElementById(`perf-stat-${id}`).value;
+    s.statusNote = document.getElementById(`perf-note-${id}`).value.trim();
+
+    const newSummary = `${s.marksObtained}/${s.maxMarks} (${s.status})`;
+    logAudit("Admin", "Performance", "UPDATE", `${s.code} — ${s.name}`, `${prevSummary} → ${newSummary}`);
+    showToast(`Updated ${s.code} marks!`);
+}
+
+function adminAddSubject() {
+    const nextIdx = appState.performance.length + 1;
+    const newSubj = {
+        id: 'subj-' + Date.now(),
+        index: nextIdx,
+        name: `Engineering Graphics & Design - PP`,
+        code: `N1DF10${nextIdx}T`,
+        examType: "Mid Term Examination(MTE)",
+        examLabel: "Mid Term Examination",
+        marksObtained: "40.00",
+        maxMarks: "50.00",
+        status: "Published / Pass",
+        statusNote: "Verified & Published by Examination Cell",
+        expanded: true
+    };
+    appState.performance.push(newSubj);
+    logAudit("Admin", "Performance", "CREATE", `${newSubj.code} — ${newSubj.name}`, `Added new subject result (${newSubj.marksObtained}/${newSubj.maxMarks})`);
+    renderAdminTab();
+    showToast("New subject added to Report Card!");
+}
+
+function adminDeleteSubject(id) {
+    const s = appState.performance.find(x => x.id === id);
+    appState.performance = appState.performance.filter(x => x.id !== id);
+    logAudit("Admin", "Performance", "DELETE", s ? s.name : id, "Removed subject from Report Card");
+    renderAdminTab();
+}
+
+function adminPublishAllResults() {
+    let count = 0;
+    appState.performance.forEach(s => {
+        if (s.status.toLowerCase().includes('pending')) {
+            s.status = "Published / Pass";
+            s.statusNote = "Verified & Published by Examination Cell";
+            count++;
+        }
+    });
+    logAudit("Admin", "Performance", "UPDATE", "Bulk Result Publish", `Published ${count} pending subject result(s)`);
+    renderAdminTab();
+    showToast(`Published ${count} pending result(s)!`);
+}
+
+function adminSavePeriod(pid) {
+    const dayObj = appState.timetable[selectedDayIdx];
+    const p = dayObj.periods.find(x => x.id === pid);
+    if (!p) return;
+    const prev = `${p.time} | ${p.room} | ${p.status}`;
+
+    p.time = document.getElementById(`tt-time-${pid}`).value.trim();
+    p.room = document.getElementById(`tt-room-${pid}`).value.trim();
+    p.status = document.getElementById(`tt-stat-${pid}`).value;
+    p.title = document.getElementById(`tt-title-${pid}`).value.trim();
+    p.qrToken = document.getElementById(`tt-qr-${pid}`).value.trim();
+    p.faculty = document.getElementById(`tt-fac-${pid}`).value.split(',').map(x => x.trim()).filter(Boolean);
+
+    logAudit("Admin", "Timetable", "UPDATE", `${dayObj.short} (${p.qrToken})`, `${prev} → ${p.time} | ${p.room} | ${p.status}`);
+    showToast("Timetable period updated!");
+}
+
+function adminAddPeriod() {
+    const dayObj = appState.timetable[selectedDayIdx];
+    const pid = `${dayObj.short.toLowerCase()}-${Date.now()}`;
+    const newP = {
+        id: pid,
+        time: "16:45 - 17:35",
+        room: "GU_GPTC_303",
+        title: "DIP_CSE I 2026-2027 Sem I - AI & ML Lab (PP) N1DB106P Section-2",
+        faculty: ["Dr. Aparna Tyagi"],
+        status: "Pending",
+        qrToken: `QR-${dayObj.short}-${Math.floor(100 + Math.random() * 899)}`
+    };
+    dayObj.periods.push(newP);
+    logAudit("Admin", "Timetable", "CREATE", `${dayObj.full} (${newP.time})`, `Added period ${newP.qrToken} in ${newP.room}`);
+    renderAdminTab();
+}
+
+function adminDeletePeriod(pid) {
+    const dayObj = appState.timetable[selectedDayIdx];
+    dayObj.periods = dayObj.periods.filter(x => x.id !== pid);
+    logAudit("Admin", "Timetable", "DELETE", `${dayObj.full} (${pid})`, "Deleted timetable period");
+    renderAdminTab();
+}
+
+function adminMarkAllTuesdayPresent() {
+    const tue = appState.timetable[1];
+    tue.periods.forEach(p => p.status = "Present");
+    logAudit("Admin", "Timetable", "UPDATE", "Tuesday Schedule", "Marked all Tuesday periods as Present");
+    renderAdminTab();
+    showToast("All Tuesday periods marked Present!");
+}
+
+function adminSaveAttendanceSubject(id) {
+    const s = appState.attendanceSubjects.find(x => x.id === id);
+    if (!s) return;
+    const prev = `${s.attended}/${s.total}`;
+    s.attended = Number(document.getElementById(`att-ed-att-${id}`).value);
+    s.total = Math.max(s.attended, Number(document.getElementById(`att-ed-tot-${id}`).value));
+    logAudit("Admin", "Attendance", "UPDATE", `${s.code} — ${s.name}`, `${prev} → ${s.attended}/${s.total}`);
+    renderAdminTab();
+    showToast(`Updated ${s.code} attendance!`);
+}
+
+function adminAddNotification() {
+    const title = document.getElementById('adm-not-title').value.trim();
+    const message = document.getElementById('adm-not-msg').value.trim();
+    if (!title) return showToast("Enter a notification title");
+    appState.notifications.unshift({
+        id: 'not-' + Date.now(),
+        tag: "ADMIN NOTICE",
+        title,
+        message: message || "Important update from Academic Administration.",
+        time: "Just now"
+    });
+    logAudit("Admin", "Notifications", "CREATE", title, message || "Broadcasted campus notice");
+    renderAdminTab();
+    showToast("Notification broadcasted!");
+}
+
+function adminDeleteNotification(id) {
+    appState.notifications = appState.notifications.filter(n => n.id !== id);
+    logAudit("Admin", "Notifications", "DELETE", id, "Deleted campus notification");
+    renderAdminTab();
+}
+
+function adminSaveAssessment() {
+    appState.assessment.examCenter = document.getElementById('adm-ass-center').value.trim();
+    appState.assessment.seatNumber = document.getElementById('adm-ass-seat').value.trim();
+    appState.assessment.reportingTime = document.getElementById('adm-ass-time').value.trim();
+    logAudit("Admin", "Assessment", "UPDATE", "Admit Card & Seating", `${appState.assessment.examCenter} | ${appState.assessment.seatNumber}`);
+    showToast("Exam Seating & Admit Card updated!");
+}
+
+function adminToggleFeeStatus(id) {
+    const f = appState.fees.find(x => x.id === id);
+    if (!f) return;
+    const oldStat = f.status;
+    f.status = f.status === 'Paid' ? 'Due' : 'Paid';
+    f.receipt = f.status === 'Paid' ? 'EMS-2026-' + Math.floor(1000 + Math.random() * 9000) : 'PENDING';
+    logAudit("Admin", "Fees", "UPDATE", f.title, `${oldStat} → ${f.status}`);
+    renderAdminTab();
+}
+
+function adminReplyRequest(id) {
+    const r = appState.requests.find(x => x.id === id);
+    if (!r) return;
+    r.reply = document.getElementById(`adm-req-rep-${id}`).value.trim();
+    r.status = "Resolved";
+    logAudit("Admin", "Requests", "UPDATE", r.subject, `Resolved with reply: "${r.reply}"`);
+    renderAdminTab();
+    showToast("Request resolved & synced to Student App!");
+}
+
+// =========================================================================
+// 11. TOAST HELPER & INITIALIZATION
+// =========================================================================
+let toastTimer;
+function showToast(msg) {
+    const toast = document.getElementById('toast-banner');
+    toast.textContent = msg;
+    toast.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    syncAllViews();
+    applySessionUI();
+});
+</script>
+</body>
+</html>
